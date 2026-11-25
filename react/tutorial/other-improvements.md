@@ -33,7 +33,7 @@ We will:
 
    ```tsx
    export class State {
-     todoList: TodoList;
+     readonly todoList: TodoList;
      readonly filter: Filter;
    
    constructor({todoList, filter}: { todoList: TodoList, filter: Filter }) {

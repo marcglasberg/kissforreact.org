@@ -28,8 +28,8 @@ with some `text` and a `completed` status, which starts as false (not completed)
 ```tsx title="TodoItem.ts"
 export class TodoItem {
   constructor(
-    public text: string,
-    public completed: boolean = false) { 
+    public readonly text: string,
+    public readonly completed: boolean = false) {
   }   
 }
 ```
@@ -40,8 +40,8 @@ with the same text, but opposite completed status:
 ```tsx title="TodoItem.ts"
 export class TodoItem {
   constructor(
-    public text: string,
-    public completed: boolean = false) { 
+    public readonly text: string,
+    public readonly completed: boolean = false) {
   }   
   
   toggleCompleted() {
@@ -50,8 +50,10 @@ export class TodoItem {
 }
 ```
 
-This class is **immutable**, as it doesn't have any setters, and its single
-function `toggleCompleted` returns a new `TodoItem` object, instead of modifying the current one.
+A `TodoItem` is **immutable**. Its fields are `readonly`, so TypeScript prevents
+reassigning them after construction, and the class has no setters. The
+`toggleCompleted()` method returns a new `TodoItem` with the updated status and
+leaves the original item unchanged.
 
 ## TodoList
 
@@ -59,7 +61,7 @@ The `TodoList` class is a simple list of todo items of type `TodoItem`:
 
 ```tsx title="TodoList.ts"
 export class TodoList {  
-  constructor(public readonly items: TodoItem[] = []) {}  
+  constructor(public readonly items: readonly TodoItem[] = []) {}
 }
 ```
 
@@ -80,7 +82,7 @@ Here is the full code of the `TodoList` class, with all the above functions impl
 
 ```tsx title="TodoList.ts"
 export class TodoList {  
-  constructor(public readonly items: TodoItem[] = []) {}  
+  constructor(public readonly items: readonly TodoItem[] = []) {}
   
   addTodoFromText(text: string): TodoList {
     const trimmedText = text.trim();
@@ -144,7 +146,7 @@ and just add the `TodoList` to it:
 
 ```tsx title="State.ts"
 export class State {
-  todoList: TodoList;
+  readonly todoList: TodoList;
 
   constructor({ todoList }: { todoList: TodoList }) {
     this.todoList = todoList;

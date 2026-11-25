@@ -79,7 +79,7 @@ So let's see the code of this function in the `TodoList` class:
 
 ```tsx
 export class TodoList {
-  constructor(public readonly items: TodoItem[] = []) {}  
+  constructor(public readonly items: readonly TodoItem[] = []) {}
 
   toggleTodo(item: TodoItem): TodoList {
     const newTodos = this.items.map((itemInList) =>
@@ -99,7 +99,7 @@ Finally, here is the code that actually toggles the todo item:
 
 ```tsx
 export class TodoItem {
-  constructor(public text: string, public completed: boolean = false) {}
+  constructor(public readonly text: string, public readonly completed: boolean = false) {}
 
   toggleCompleted() {
     return new TodoItem(this.text, !this.completed);
