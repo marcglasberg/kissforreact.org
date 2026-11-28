@@ -295,22 +295,26 @@ To ask about several action types at once, pass an array:
 
 ## Suspense and error boundaries
 
-If you prefer React's `<Suspense>` and error boundaries to `isWaiting`/`isFailed` checks,
-use
-`useSuspense` instead. It suspends the component while the action runs, and throws the
-error
-to the nearest error boundary if the action failed:
+If you prefer React's `<Suspense>` and error boundaries, use `useSuspense`. It suspends the
+component while the action runs and throws the error to the nearest error boundary if the action
+fails. In this example, `UserCard` starts the load in an effect outside the Suspense boundary,
+and `UserName` shows a spinner on the first render if the user is still missing:
 
 ```tsx
 function UserName({ userId }: { userId: string }) {
   useSuspense(LoadUser, { statusKey: userId });
   const user = useSelect((state: State) => state.users[userId]);
-  return <p>{user.name}</p>;
+  return user ? <p>{user.name}</p> : <Spinner />;
 }
 
 function UserCard({ userId }: { userId: string }) {
+  const store = useStore();
+  useEffect(() => {
+    store.dispatch(new LoadUser(userId));
+  }, [store, userId]);
+
   return (
-    <ErrorBoundary fallback={<p>Loading failed.</p>}>
+    <ErrorBoundary key={userId} fallback={<p>Loading failed.</p>}>
       <Suspense fallback={<Spinner />}>
         <UserName userId={userId} />
       </Suspense>

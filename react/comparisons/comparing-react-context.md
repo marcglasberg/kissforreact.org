@@ -489,21 +489,32 @@ function Albums({ albumsPromise }: { albumsPromise: Promise<Album[]> }) {
 }
 ```
 
-In Kiss, the action loads the data and puts it in the state, which is the cache. `useSuspense`
-suspends the component while the action runs, and throws to the error boundary if it failed:
+In Kiss, `AlbumsPage` starts the load outside the Suspense boundary. `Albums` reads the data
+from the state and shows a spinner if it renders before the load starts. `useSuspense` suspends
+the component while the action runs and throws to the error boundary if the action fails:
 
 ```tsx title="Kiss"
 function Albums() {
   useSuspense(LoadAlbums);
   const albums = useSelect((state: State) => state.albums);
+  if (!albums) return <Spinner />;
   return <ul>{albums.map((album) => <li key={album.id}>{album.title}</li>)}</ul>;
 }
 
-<ErrorBoundary fallback={<p>Could not load the albums.</p>}>
-  <Suspense fallback={<Spinner />}>
-    <Albums />
-  </Suspense>
-</ErrorBoundary>
+function AlbumsPage() {
+  const store = useStore();
+  useEffect(() => {
+    store.dispatch(new LoadAlbums());
+  }, [store]);
+
+  return (
+    <ErrorBoundary fallback={<p>Could not load the albums.</p>}>
+      <Suspense fallback={<Spinner />}>
+        <Albums />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
 ```
 
 See [Suspense and error boundaries](../basics/wait-fail-succeed#suspense-and-error-boundaries).

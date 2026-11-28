@@ -329,26 +329,36 @@ function UserName({ userId }: { userId: string }) {
 }
 ```
 
-Kiss has `useSuspense(LoadUser)`. It suspends the component while `LoadUser` runs, and throws
-the error to the nearest error boundary if it failed. The data is read from the state, as
-always:
+Kiss has `useSuspense(LoadUser)`. It suspends the component while `LoadUser` runs and throws
+the error to the nearest error boundary if the action fails. `UserCard` dispatches `LoadUser`
+from outside the Suspense boundary. `UserName` reads the data from the state and shows a spinner
+if the user is still missing on the first render:
 
 ```tsx
 function UserName({ userId }: { userId: string }) {
   useSuspense(LoadUser, { statusKey: userId });
   const user = useSelect((state: State) => state.users[userId]);
-  return <p>{user.name}</p>;
+  return user ? <p>{user.name}</p> : <Spinner />;
 }
 ```
 
-In both cases, the component goes inside a `<Suspense>` and an error boundary:
+Both examples use the same Suspense and error boundaries. Here is the wrapper for the Kiss example:
 
 ```tsx
-<ErrorBoundary fallback={<p>Loading failed.</p>}>
-  <Suspense fallback={<Spinner />}>
-    <UserName userId={userId} />
-  </Suspense>
-</ErrorBoundary>
+function UserCard({ userId }: { userId: string }) {
+  const store = useStore();
+  useEffect(() => {
+    store.dispatch(new LoadUser(userId));
+  }, [store, userId]);
+
+  return (
+    <ErrorBoundary key={userId} fallback={<p>Loading failed.</p>}>
+      <Suspense fallback={<Spinner />}>
+        <UserName userId={userId} />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
 ```
 
 Pass `{ throwErrors: false }` to only suspend, and handle the failure with `useIsFailed`. See

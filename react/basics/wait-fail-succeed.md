@@ -361,18 +361,24 @@ Two rules:
 The hooks above are the recommended style: the component reads the status, and decides what
 to show. But if your app already uses React's `<Suspense>` and error boundaries, you can use
 the `useSuspense` hook instead. It does the same work as `useIsWaiting` and `useIsFailed`
-together, in the Suspense style:
+together, in the Suspense style. `UserCard` starts the load in an effect outside the
+Suspense boundary. Before the effect runs, `UserName` shows a spinner if the state has no user:
 
 ```tsx
 function UserName({ userId }: { userId: string }) {
   useSuspense(LoadUser, { statusKey: userId });
   const user = useSelect((state: State) => state.users[userId]);
-  return <p>{user.name}</p>;
+  return user ? <p>{user.name}</p> : <CircularProgress />;
 }
 
 function UserCard({ userId }: { userId: string }) {
+  const store = useStore();
+  useEffect(() => {
+    store.dispatch(new LoadUser(userId));
+  }, [store, userId]);
+
   return (
-    <ErrorBoundary fallback={<p>Loading failed.</p>}>
+    <ErrorBoundary key={userId} fallback={<p>Loading failed.</p>}>
       <Suspense fallback={<CircularProgress />}>
         <UserName userId={userId} />
       </Suspense>
