@@ -77,10 +77,5 @@ them as completed, and click the "Showing all" button to see how the filter work
 Read the code below as you'd review your agent's change. Each feature touches one action, one
 component, and maybe one method of a state class, so the diff stays small.
 
-<iframe
-src="https://codesandbox.io/embed/qs35kc?view=split&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=50&previewwindow=browser&hidedevtools=1&hidenavigation=1"
-style={{ width:'100%', height: '650px', borderRight:'1px solid black' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="todo-filters" />
 

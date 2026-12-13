@@ -99,12 +99,7 @@ details, Next.js, streaming, and the persistor.
 
 ## Try it out
 
-<iframe
-src="https://codesandbox.io/embed/w8djq4?view=editor&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=70&previewwindow=browser&hidedevtools=1&hidenavigation=1"
-style={{ width:'100%', height: '400px', borderRight:'1px solid black' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="store-provider" view="editor" />
 
 <hr></hr>
 

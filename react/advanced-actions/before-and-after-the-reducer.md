@@ -141,12 +141,7 @@ class Increment extends Action {
 }
 ```
 
-<iframe
-src="https://codesandbox.io/embed/255qf8?view=split&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=70&previewwindow=browser"
-style={{ width:'100%', height: '650px', border:'5px solid #58B87A', borderRadius: '4px' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="counter-barrier" />
 
 ## Creating a base action
 
@@ -182,10 +177,5 @@ class Increment extends Action {
 
 This is the code using the modified `BaseAction` and `Increment` actions:
 
-<iframe
-src="https://codesandbox.io/embed/vhy8t9?view=split&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=70&previewwindow=browser"
-style={{ width:'100%', height: '450px', border:'5px solid #58B87A', borderRadius: '4px' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="counter-base-action" />
 

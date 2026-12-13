@@ -46,9 +46,4 @@ Press the `Undo` and `Redo` buttons to undo and redo changes.
 The current and past states are shown in the `History` section.
 Undone states are shown in grey.
 
-<iframe
-src="https://codesandbox.io/embed/njfpht?view=split&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=65&previewwindow=browser&hidedevtools=1&hidenavigation=1"
-style={{ width:'100%', height: '500px', borderRight:'1px solid black' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="undo-redo" />

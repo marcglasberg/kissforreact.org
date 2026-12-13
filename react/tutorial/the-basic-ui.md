@@ -51,12 +51,7 @@ function AppContent() {
 
 <br></br>
 
-<iframe
-src="https://codesandbox.io/embed/cgq5rs?view=preview&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=55&previewwindow=browser&hidedevtools=1&hidenavigation=1"
-style={{ width:'100%', height: '360px', borderRight:'1px solid black' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="todo-basic" view="preview" />
 
 <br></br>
 <br></br>
@@ -220,14 +215,7 @@ Type "Buy milk" in the input, and press the `Add` button or the `Enter` key.
 Try adding other todo items.
 Then remove all of them by clicking the `Remove All` button.
 
-To see all files in this project,
-click the "hamburger icon" in the top left corner of the code editor.
-The state classes are in file `State.ts`,
-while the store, actions and components are in the `App.tsx` file.
+Select the `State.ts` tab to see the state classes.
+Select `App.tsx` to see the store, actions and components.
 
-<iframe
-src="https://codesandbox.io/embed/cgq5rs?view=split&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=55&previewwindow=browser"
-style={{ width:'100%', height: '650px', border:'5px solid #58B87A', borderRadius: '4px' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="todo-basic" />

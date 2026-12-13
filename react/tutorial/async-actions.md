@@ -193,9 +193,4 @@ Click the "Add Random Todo" button below, to add random todo items to the list:
 Then, check the code below to see how the `AddRandomTodoAction` and `AddRandomTodoButton` are
 implemented.
 
-<iframe
-src="https://codesandbox.io/embed/mrkz2d?view=split&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=50&previewwindow=browser&hidedevtools=1&hidenavigation=1"
-style={{ width:'100%', height: '650px', borderRight:'1px solid black' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="todo-async" />

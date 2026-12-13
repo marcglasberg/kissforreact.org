@@ -132,15 +132,10 @@ function cleanupContent(content, expectedTitle = null, fileName = null) {
     }
   }
 
-  // Convert iframes to CodeSandbox links - handle multiline iframes
+  // Link to the same source files that Sandpack displays on the site.
   cleanedContent = cleanedContent.replace(
-    /<iframe[\s\S]*?src=["']([^"']*codesandbox\.io[^"']*)["'][\s\S]*?(?:><\/iframe>|\/?>)/g,
-    (match, src) => {
-      // Extract the sandbox URL and convert to direct link
-      const sandboxUrl = src.includes('?') ? src.split('?')[0] : src;
-      const directUrl = sandboxUrl.replace('/embed/', '/s/');
-      return `\n**[Live Example](${directUrl})**\n`;
-    }
+    /<KissExample name="([a-z-]+)"[^>]*\/>/g,
+    '**[Example source](https://github.com/marcglasberg/kissforreact.org/tree/main/examples/$1)**'
   );
 
   // Remove any remaining JSX-style tags that might be left over
@@ -392,6 +387,7 @@ function generateConsolidatedDocs() {
   // Write the consolidated file
   const finalContent = consolidatedContent.join('\n');
   fs.writeFileSync(OUTPUT_FILE, finalContent);
+  fs.copyFileSync(OUTPUT_FILE, path.join(PROJECT_ROOT, 'static', path.basename(OUTPUT_FILE)));
   
   console.log(`✅ Consolidated documentation generated: ${OUTPUT_FILE}`);
   console.log(`📊 Total size: ${Math.round(finalContent.length / 1024)}KB`);

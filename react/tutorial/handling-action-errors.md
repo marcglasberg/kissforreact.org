@@ -288,12 +288,7 @@ As soon as you close the dialog, you'll also see the error text in red, below th
 
 Start typing again in the input field and the error text will disappear.
 
-<iframe
-src="https://codesandbox.io/embed/wh23g4?view=preview&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=55&previewwindow=browser&hidedevtools=1&hidenavigation=1"
-style={{ width:'100%', height: '360px', borderRight:'1px solid black' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="todo-errors" view="preview" />
 
 ## How to disable the dialog
 

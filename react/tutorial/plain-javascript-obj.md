@@ -83,12 +83,7 @@ class AddTodoAction extends Action {
 
 This is the complete code with value objects:
 
-<iframe
-src="https://codesandbox.io/embed/k543sv?view=editor&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=70&previewwindow=browser&hidedevtools=1&hidenavigation=1"
-style={{ width:'100%', height: '650px', borderRight:'1px solid black' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="todo-plain" view="editor" />
 
 <br></br>
 
@@ -202,12 +197,7 @@ class AddTodoAction extends Action {
 
 This is the complete code with objects with functions:
 
-<iframe
-src="https://codesandbox.io/embed/2cwkjc?view=editor&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=70&previewwindow=browser&hidedevtools=1&hidenavigation=1"
-style={{ width:'100%', height: '650px', borderRight:'1px solid black' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="todo-functions" view="editor" />
 
 ## Comparison
 

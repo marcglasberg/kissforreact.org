@@ -134,12 +134,7 @@ let persistor = new ClassPersistor<State>(
 Add some items to the list, mark some of them as completed, and then **reload the page**.
 You should see the same items and their completed status.
 
-<iframe
-src="https://codesandbox.io/embed/sw3g2t?view=split&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=50&previewwindow=browser&hidedevtools=1&hidenavigation=1"
-style={{ width:'100%', height: '650px', borderRight:'1px solid black' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="todo-persistence" />
 
 ## Implementing your own serializer
 

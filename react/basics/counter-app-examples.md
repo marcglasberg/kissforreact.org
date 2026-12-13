@@ -74,12 +74,35 @@ the action.
 
 Try adding a Decrement button that dispatches an action to subtract one from the counter.
 
-<iframe
-src="https://codesandbox.io/embed/j57yz5?view=split&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=70&previewwindow=browser"
-style={{ width:'100%', height: '650px', border:'5px solid #58B87A', borderRadius: '4px' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="counter" />
+
+## Counter with function actions
+
+Starting with Kiss 2.1.0, you can write `Increment` as a [function action](./function-actions).
+The state, the store and the selector stay the same.
+
+```tsx
+import { configureActions } from "kiss-for-react";
+
+const createAction = configureActions<State>();
+
+const Increment = () => createAction({
+  type: Increment,
+
+  reduce(): State {
+    return { counter: this.state.counter + 1 };
+  },
+});
+```
+
+Pass the function itself as `type: Increment`. When the user clicks the button,
+call `Increment()` to create an action and dispatch it without `new`.
+
+```tsx
+<button onClick={() => store.dispatch(Increment())}>Increment</button>
+```
+
+<KissExample name="counter-function" />
 
 ## State as a class
 
@@ -129,12 +152,7 @@ the action.
 Please read the code below, see if you understand everything,
 and compare it with the previous examples.
 
-<iframe
-src="https://codesandbox.io/embed/ysfgmk?view=split&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=70&previewwindow=browser"
-style={{ width:'100%', height: '650px', border:'5px solid #58B87A', borderRadius: '4px' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="counter-class" />
 
 ## State modifies itself
 
@@ -203,12 +221,7 @@ Check the following code.
 It includes state functions to increment and decrement the state, `Increment` and `Decrement`
 actions, and respective buttons to dispatch them.
 
-<iframe
-src="https://codesandbox.io/embed/65vkrq?view=split&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=70&previewwindow=browser"
-style={{ width:'100%', height: '650px', border:'5px solid #58B87A', borderRadius: '4px' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="counter-methods" />
 
 ## Functions calling functions
 
@@ -289,12 +302,7 @@ class Add extends Action {
 }
 ```
 
-<iframe
-src="https://codesandbox.io/embed/vszmfw?view=split&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=70&previewwindow=browser"
-style={{ width:'100%', height: '650px', border:'5px solid #58B87A', borderRadius: '4px' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="counter-parameter" />
 
 ## Testing state and actions
 
@@ -431,12 +439,7 @@ All we need to do is set the button's `disabled` property:
 Try pressing the "Increment" button and see that it disables for 1 second before incrementing the
 counter:
 
-<iframe
-src="https://codesandbox.io/embed/gjh3dj?view=split&module=%2Fsrc%2FApp.tsx&hidenavigation=1&fontsize=12.5&editorsize=70&previewwindow=browser"
-style={{ width:'100%', height: '650px', border:'5px solid #58B87A', borderRadius: '4px' }}
-title="counter-async-redux-example"
-sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-/>
+<KissExample name="counter-async" />
 
 <br></br>
 <br></br>
