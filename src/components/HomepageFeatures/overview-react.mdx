@@ -364,6 +364,14 @@ class State {
   ) {}
 
   static initialState = new State([], Evt.spent(), Evt.spent());
+
+  copy(changes: Partial<State>): State {
+    return new State(
+      changes.messages ?? this.messages,
+      changes.scrollToTopEvt ?? this.scrollToTopEvt,
+      changes.changeTextEvt ?? this.changeTextEvt,
+    );
+  }
 }
 
 // Dispatch this action to scroll the list to the top

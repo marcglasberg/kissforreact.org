@@ -201,7 +201,7 @@ and then wait until the user is logged in:
 const store = new Store<State>({ initialState: new State() });
 expect(store.state.user.isLoggedIn).toBe(false);
 
-dispatch(new LogInUser("Mary"));
+store.dispatch(new LogInUser("Mary"));
 await store.waitCondition((state) => state.user.isLoggedIn, { timeoutMillis: 1000 });
 expect(store.state.user.name).toBe("Mary");
 ```
@@ -234,8 +234,8 @@ You can use the `waitAllActions` function to wait until no actions are in progre
 expect(store.state.portfolio).toEqual(['IBM']);
 
 // We'll sell IBM and buy TSLA, dispatching actions in parallel 
-dispatch(new SellAction('IBM')); 
-dispatch(new BuyAction('TSLA'));  
+store.dispatch(new SellAction('IBM'));
+store.dispatch(new BuyAction('TSLA'));
 
 // We wait until ALL actions finish
 await store.waitAllActions([]);
@@ -249,7 +249,7 @@ expect(store.state.portfolio).toEqual(['TSLA']);
 In the code above, dispatching both actions in parallel could also have been done like this:
 
 ```
-dispatchAll([
+store.dispatchAll([
   new SellAction('IBM'),
   new BuyAction('TSLA')
 ]);
@@ -267,7 +267,7 @@ expect(store.state.portfolio).toEqual(['IBM']);
 // We'll sell IBM and buy TSLA, dispatching actions in parallel 
 var action1 = new SellAction('IBM');
 var action2 = new BuyAction('TSLA');
-dispatchAll([action1, action2]);
+store.dispatchAll([action1, action2]);
 
 // We wait until both actions finish
 await store.waitAllActions([action1, action2]);
@@ -284,7 +284,7 @@ expect(store.state.portfolio).toEqual(['IBM']);
 
 // We'll sell IBM and buy TSLA, dispatching actions in parallel,
 // and then wait until both actions finish 
-await dispatchAndWaitAll([
+await store.dispatchAndWaitAll([
   new SellAction('IBM'), 
   new BuyAction('TSLA')
 ]);
@@ -302,8 +302,8 @@ we could have used `dispatchAndWait`:
 expect(store.state.portfolio).toEqual(['IBM']);
 
 // We'll sell our IBM and buy TSLA, separately, and wait for each  
-await dispatchAndWait(new SellAction('IBM')); 
-await dispatchAndWait(new BuyAction('TSLA'));  
+await store.dispatchAndWait(new SellAction('IBM'));
+await store.dispatchAndWait(new BuyAction('TSLA'));
 
 // Now we should have TSLA stocks and no IBM stocks
 expect(store.state.portfolio).toEqual(['TSLA']);
@@ -345,8 +345,8 @@ For example:
 expect(store.state.portfolio).toEqual(['IBM']);
 
 // We'll sell our IBM and buy TSLA
-dispatch(new SellAction('IBM'));
-dispatch(new BuyAction('TSLA'));
+store.dispatch(new SellAction('IBM'));
+store.dispatch(new BuyAction('TSLA'));
 
 // We wait until the above action types finish
 await store.waitAllActionTypes([BuyAction, SellAction]);
@@ -363,7 +363,7 @@ The important difference is that it returns the action that caused the condition
 You can use this returned action to check its `status`, for example, to assert it failed:
 
 ```ts
-dispatch(new MyAction());
+store.dispatch(new MyAction());
 let action = await store.waitActionType(MyAction);
 expect(action?.status.isCompletedOk).toBe(false);
 expect(action?.status.isCompletedFailed).toBe(true);
@@ -391,7 +391,7 @@ In this case, you can use `waitAnyActionTypeFinishes` to wait for `MyFinalAction
 eventually dispatch and finish:
 
 ```ts
-dispatch(new StartAction());
+store.dispatch(new StartAction());
 await store.waitAnyActionTypeFinishes([MyFinalAction]);
 ```
 
@@ -400,7 +400,7 @@ which you can use to check its `status`.
 For example, if you want to assert that `MyFinalAction` failed by throwing a `UserException`:
 
 ```ts
-dispatch(new StartAction());
+store.dispatch(new StartAction());
 let action = await store.waitAnyActionTypeFinishes([MyFinalAction]);
 expect(action.status.isCompletedOk).toBe(false);
 expect(action.status.isCompletedFailed).toBe(true);

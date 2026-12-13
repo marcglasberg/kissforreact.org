@@ -168,7 +168,12 @@ action**:
 ```ts
 // app/users/actions.ts (runs on the server)
 'use server';
-export async function renameUser(id: number, name: string) {
+
+type RenameUserResult =
+  | { ok: true; user: User }
+  | { ok: false; error: string };
+
+export async function renameUser(id: number, name: string): Promise<RenameUserResult> {
   if (name === '') return { ok: false, error: 'The name cannot be empty.' };
   const user = await db.renameUser(id, name);
   revalidatePath(`/users/${id}`);
@@ -233,6 +238,8 @@ this is the first page loaded, and the page's own `slice`:
 ```tsx
 // pages/users/[id].tsx
 export const getServerSideProps: GetServerSideProps = async ({ params }) => {
+  if (typeof params?.id !== 'string') return { notFound: true };
+
   const user = await fetchUser(params.id);
   return { props: { initialState: await loadInitialState(), slice: { user } } };
 };

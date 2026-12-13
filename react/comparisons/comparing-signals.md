@@ -150,7 +150,10 @@ class State {
   ) {}
 
   copy(changes: Partial<State>): State {
-    return Object.assign(new State(this.todos, this.user), changes);
+    return new State(
+      changes.todos ?? this.todos,
+      changes.user === undefined ? this.user : changes.user,
+    );
   }
 
   static initialState = new State([], null);
@@ -240,13 +243,13 @@ recommended one is a Babel plugin, `@preact/signals-react-transform`. It finds y
 and adds the subscription code to them. If you can't change your Babel config, you call
 `useSignals()` at the top of every component that reads a signal:
 
-```tsx title="Signals"
-// With the Babel transform.
+```tsx title="Signals with the Babel transform"
 function TodoList() {
   return <ul>{todos.value.map((todo) => <li key={todo.id}>{todo.title}</li>)}</ul>;
 }
+```
 
-// Without it.
+```tsx title="Signals without the Babel transform"
 import { useSignals } from '@preact/signals-react/runtime';
 
 function TodoList() {

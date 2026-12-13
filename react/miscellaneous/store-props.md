@@ -30,6 +30,8 @@ the data into the state. Components that use that part of the state update autom
 
 ```tsx
 class StartListeningToUser extends Action {
+  constructor(readonly userId: string) { super(); }
+
   reduce() {
     const unsubscribe = onSnapshot(doc(db, 'users', this.userId), (snapshot) => {
       this.dispatch(new SetUser(snapshot.data() as User));

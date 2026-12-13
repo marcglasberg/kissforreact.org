@@ -60,8 +60,13 @@ class SaveUser extends Action {
   }
   
   async saveUser(name: string) {
-    const response = await axios.post('/api/user', { name });
-    if (response.status !== 200) {
+    const response = await fetch('/api/user', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+
+    if (!response.ok) {
       throw new UserException('Something went wrong when saving the user');
     }
   }    

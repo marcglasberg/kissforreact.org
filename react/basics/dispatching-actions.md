@@ -59,11 +59,10 @@ For example, suppose you want to dispatch an action,
 but only after a previous action has finished successfully:
 
 ```tsx
-var status 
-  = await store.dispatchAndWait(new BuyAction('IBM'));
+var status = await store.dispatchAndWait(new BuyAction('IBM'));
 
 if (status.isCompletedOk) {
-  await store.dispatch(new UpdateBalanceAction());
+  store.dispatch(new UpdateBalanceAction());
 }
 ```
 

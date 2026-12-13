@@ -66,7 +66,14 @@ class State {
   ) {}
 
   // Returns a new State with some fields changed. The old one is never modified.
-  copy(changes: Partial<State>): State { ... }
+  copy(changes: Partial<State>): State {
+    return new State(
+      changes.user === undefined ? this.user : changes.user,
+      changes.orders ?? this.orders,
+      changes.isLoadingOrders ?? this.isLoadingOrders,
+      changes.scrollToTopEvt ?? this.scrollToTopEvt,
+    );
+  }
 
   static initialState = new State(null, [], false, Evt.spent());
 }

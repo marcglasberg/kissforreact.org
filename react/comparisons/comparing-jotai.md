@@ -138,7 +138,11 @@ class State {
   ) {}
 
   copy(changes: Partial<State>): State {
-    return Object.assign(new State(this.todos, this.filter, this.user), changes);
+    return new State(
+      changes.todos ?? this.todos,
+      changes.filter ?? this.filter,
+      changes.user === undefined ? this.user : changes.user,
+    );
   }
 
   static initialState = new State([], 'all', null);
@@ -308,11 +312,17 @@ class Selector {
     return todos.filter((todo) => filter === 'all' || (filter === 'done') === todo.done);
   }
 }
+```
 
-// In a component.
+Inside a component
+
+```tsx
 const todos = useObject((state: State) => new Selector(state).todosForDisplay());
+```
 
-// In an action.
+Inside an action's `reduce()` method
+
+```ts
 const todos = new Selector(this.state).todosForDisplay();
 ```
 

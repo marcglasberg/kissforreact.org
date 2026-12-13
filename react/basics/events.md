@@ -55,6 +55,14 @@ class State {
   ) {}
 
   static initialState = new State([], Evt.spent(), Evt.spent());
+
+  copy(changes: Partial<State>): State {
+    return new State(
+      changes.messages ?? this.messages,
+      changes.clearInputEvt ?? this.clearInputEvt,
+      changes.changeTextEvt ?? this.changeTextEvt,
+    );
+  }
 }
 ```
 
@@ -148,7 +156,11 @@ class State {
   static initialState = new State([], Evt.spent(), Evt.spent());
 
   copy(changes: Partial<State>): State {
-    return Object.assign(new State(this.messages, this.clearInputEvt, this.scrollToTopEvt), changes);
+    return new State(
+      changes.messages ?? this.messages,
+      changes.clearInputEvt ?? this.clearInputEvt,
+      changes.scrollToTopEvt ?? this.scrollToTopEvt,
+    );
   }
 }
 
@@ -271,6 +283,10 @@ it, but only while mounted: events that happen while the component is not mounte
 class State {
   constructor(readonly highlightEvt: EvtState<string>) {}
   static initialState = new State(EvtState.spent());
+
+  copy(changes: Partial<State>): State {
+    return new State(changes.highlightEvt ?? this.highlightEvt);
+  }
 }
 
 // In an action:

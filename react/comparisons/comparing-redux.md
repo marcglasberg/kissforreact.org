@@ -129,7 +129,11 @@ class State {
   ) {}
 
   copy(changes: Partial<State>): State {
-    return Object.assign(new State(this.todos, this.user, this.usersById), changes);
+    return new State(
+      changes.todos ?? this.todos,
+      changes.user === undefined ? this.user : changes.user,
+      changes.usersById ?? this.usersById,
+    );
   }
 
   static initialState = new State([], null);
@@ -342,9 +346,11 @@ abstract class Action extends KissAction<State> {
 }
 
 class FetchUser extends Action {
+  constructor(readonly userId: string) { super(); }
+
   async reduce() {
     const user = await this.deps.api.fetchUser(this.userId);
-    ...
+    return (state: State) => state.copy({ user });
   }
 }
 ```

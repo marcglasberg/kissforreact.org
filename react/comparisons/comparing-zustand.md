@@ -145,7 +145,10 @@ class State {
   ) {}
 
   copy(changes: Partial<State>): State {
-    return Object.assign(new State(this.todos, this.user), changes);
+    return new State(
+      changes.todos ?? this.todos,
+      changes.user === undefined ? this.user : changes.user,
+    );
   }
 
   static initialState = new State([], null);
@@ -239,7 +242,9 @@ class SetCity extends Action {
 
   reduce() {
     const user = this.state.user;
-    return this.state.copy({ user: user.copy({ address: user.address.copy({ city: this.city }) }) });
+    if (!user?.address) return null;
+    const address = user.address.copy({ city: this.city });
+    return this.state.copy({ user: user.copy({ address }) });
   }
 }
 ```
@@ -469,7 +474,13 @@ class State {
     readonly user: User | null,
     readonly todos: readonly Todo[],
   ) {}
-  ...
+
+  copy(changes: Partial<State>): State {
+    return new State(
+      changes.user === undefined ? this.user : changes.user,
+      changes.todos ?? this.todos,
+    );
+  }
 }
 
 class LoadTodos extends Action {
@@ -528,8 +539,8 @@ function DoneCount() {
 ```
 
 **A selector class.** For values that depend on several parts of the state, put the logic in
-a class that takes the state. Components use it in `useSelect`, and actions use it with
-`this.state`. The logic is written once:
+a class that takes the state. The selector returns a new array, so the component uses
+`useObject` to compare the items. Actions can use the same selector.
 
 ```tsx title="Kiss"
 class Selector {
@@ -540,11 +551,17 @@ class Selector {
     return todos.filter((todo) => filter === 'all' || (filter === 'done') === todo.done);
   }
 }
+```
 
-// In a component.
-const todos = useSelect((state: State) => new Selector(state).todosForDisplay());
+Inside a component
 
-// In an action.
+```tsx
+const todos = useObject((state: State) => new Selector(state).todosForDisplay());
+```
+
+Inside an action's `reduce()` method
+
+```ts
 const todos = new Selector(this.state).todosForDisplay();
 ```
 
@@ -876,12 +893,14 @@ In Kiss, there are ready-made action classes, so you don't write the rollback by
 the rollback is done right even when other changes happened in between:
 
 ```tsx title="Kiss"
-class AddTodo extends OptimisticCommand<State, Todo[]> {
+class AddTodo extends OptimisticCommand<State, readonly Todo[]> {
   constructor(readonly todo: Todo) { super(); }
+
+  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
 
   optimisticValue() { return [...this.state.todos, this.todo]; }
   getValueFromState(state: State) { return state.todos; }
-  applyValueToState(state: State, todos: Todo[]) { return state.copy({ todos }); }
+  applyValueToState(state: State, todos: readonly Todo[]) { return state.copy({ todos }); }
   sendCommandToServer() { return this.deps.api.addTodo(this.todo); }
   reloadFromServer() { return this.deps.api.loadTodos(); }
 }

@@ -57,6 +57,8 @@ class AddTodoAction extends Action {
   reduce() {    
 
     const text = this.text.trim();
+    if (text === '') return null;
+
     const ifExists = this.state.todoList.some(
       (todo) => todo.text.toLowerCase() === text.toLowerCase()
     );

@@ -1116,9 +1116,13 @@ TanStack Query renders on the server by prefetching the queries, serializing the
 `dehydrate`, and giving it to the client with `HydrationBoundary`:
 
 ```tsx
-export default async function UserPage({ params }) {
+export default async function UserPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const queryClient = new QueryClient();
-  await queryClient.prefetchQuery({ queryKey: ['user', params.id], queryFn: () => api.loadUser(params.id) });
+  await queryClient.prefetchQuery({
+    queryKey: ['user', id],
+    queryFn: () => api.loadUser(id),
+  });
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <UserView />
@@ -1132,8 +1136,9 @@ the client as JSON, and the client creates its store with it. In Next.js, each r
 data on the server, and puts it in the store with `StoreSlice`:
 
 ```tsx
-export default async function UserPage({ params }) {
-  const user = await api.loadUser(params.id);
+export default async function UserPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const user = await api.loadUser(id);
   return (
     <StoreSlice state={{ user }} key={`${user.id}:${user.updatedAt}`}>
       <UserView />

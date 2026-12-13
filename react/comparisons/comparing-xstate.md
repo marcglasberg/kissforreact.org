@@ -152,7 +152,10 @@ class State {
   ) {}
 
   copy(changes: Partial<State>): State {
-    return Object.assign(new State(this.todos, this.user), changes);
+    return new State(
+      changes.todos ?? this.todos,
+      changes.user === undefined ? this.user : changes.user,
+    );
   }
 
   static initialState = new State([], null);

@@ -166,7 +166,11 @@ class State {
   ) {}
 
   copy(changes: Partial<State>): State {
-    return Object.assign(new State(this.user, this.settings, this.todos), changes);
+    return new State(
+      changes.user === undefined ? this.user : changes.user,
+      changes.settings ?? this.settings,
+      changes.todos ?? this.todos,
+    );
   }
 
   static initialState = new State(null, Settings.default, []);
@@ -190,11 +194,13 @@ reducer handles each one in a `switch`:
 
 ```tsx title="React"
 type TodoAction =
+  | { type: 'loaded'; todos: Todo[] }
   | { type: 'added'; todo: Todo }
   | { type: 'removed'; id: string };
 
 function todosReducer(todos: Todo[], action: TodoAction): Todo[] {
   switch (action.type) {
+    case 'loaded': return action.todos;
     case 'added': return [...todos, action.todo];
     case 'removed': return todos.filter((todo) => todo.id !== action.id);
   }
@@ -553,12 +559,14 @@ with the latest value. For commands like "add a todo",
 sends the command, puts the old value back if it fails, and can reload from the server:
 
 ```tsx title="Kiss"
-class AddTodo extends OptimisticCommand<State, Todo[]> {
+class AddTodo extends OptimisticCommand<State, readonly Todo[]> {
   constructor(readonly todo: Todo) { super(); }
+
+  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
 
   optimisticValue() { return [...this.state.todos, this.todo]; }
   getValueFromState(state: State) { return state.todos; }
-  applyValueToState(state: State, todos: Todo[]) { return state.copy({ todos }); }
+  applyValueToState(state: State, todos: readonly Todo[]) { return state.copy({ todos }); }
   sendCommandToServer() { return this.deps.api.addTodo(this.todo); }
   reloadFromServer() { return this.deps.api.loadTodos(); }
 }

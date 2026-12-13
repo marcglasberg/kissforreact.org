@@ -155,7 +155,10 @@ class State {
   ) {}
 
   copy(changes: Partial<State>): State {
-    return Object.assign(new State(this.todos, this.user), changes);
+    return new State(
+      changes.todos ?? this.todos,
+      changes.user === undefined ? this.user : changes.user,
+    );
   }
 
   static initialState = new State([], null);
@@ -381,7 +384,9 @@ class TodoStore {
   isLoading = false;
   error: string | null = null;
 
-  constructor(private api: Api) { makeAutoObservable(this, { api: false }); }
+  constructor(private api: Api) {
+    makeAutoObservable<this, 'api'>(this, { api: false });
+  }
 
   // With runInAction.
   async loadTodos() {
@@ -404,6 +409,7 @@ class TodoStore {
   // With flow.
   loadTodosFlow = flow(function* (this: TodoStore) {
     this.isLoading = true;
+    this.error = null;
     try {
       this.todos = yield this.api.loadTodos();
     } catch (error) {
@@ -547,7 +553,7 @@ In MobX, a store gets its API client through its constructor, and you must tell
 ```tsx title="MobX"
 class TodoStore {
   constructor(private api: Api) {
-    makeAutoObservable(this, { api: false });
+    makeAutoObservable<this, 'api'>(this, { api: false });
   }
 }
 ```
@@ -900,7 +906,13 @@ class Todo {
 class State {
   constructor(readonly todos: readonly Todo[], readonly selectedTodoId: string | null) {}
   get doneCount() { return this.todos.filter((todo) => todo.done).length; }
-  copy(changes: Partial<State>): State { return Object.assign(new State(this.todos, this.selectedTodoId), changes); }
+
+  copy(changes: Partial<State>): State {
+    return new State(
+      changes.todos ?? this.todos,
+      changes.selectedTodoId === undefined ? this.selectedTodoId : changes.selectedTodoId,
+    );
+  }
 }
 
 // Actions are classes with a reducer. Async is a plain async method.
@@ -912,14 +924,16 @@ class LoadTodos extends Action {
 }
 
 // A "patch" is the pair of states the stateObserver gets for each action.
+const stateHistory: State[] = [];
 const store = createStore<State>({
-  initialState: State.initialState,
-  stateObserver: (action, prevState, newState) => history.push(newState),
+  initialState: new State([], null),
+  dependencies: () => ({ api: new Api() }),
+  stateObserver: (action, prevState, newState) => { stateHistory.push(newState); },
 });
 
 // A snapshot is the state. Restoring it is an action.
 const snapshot = store.state;
-store.dispatch(new UpdateStateAction((state) => snapshot));
+store.dispatch(new UpdateStateAction<State>(() => snapshot));
 ```
 
 Side by side:

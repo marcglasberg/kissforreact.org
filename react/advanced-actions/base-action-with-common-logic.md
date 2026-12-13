@@ -70,7 +70,7 @@ class SelectItem extends Action {
   reduce() {
     let item = this.state.items.find(item => item.id === this.id);
     if (item === undefined) throw new UserException('Item not found');
-    return this.state.copy({selectedItem: item});
+    return new State(this.state.items, item);
   }
 }
 ```
@@ -108,7 +108,7 @@ class SelectItem extends Action {
   reduce() {
     let item = this.findById(this.id); // Here!
     if (item === undefined) throw new UserException('Item not found');
-    return this.state.copy({selectedItem: item});
+    return new State(this.state.items, item);
   }
 }
 ```

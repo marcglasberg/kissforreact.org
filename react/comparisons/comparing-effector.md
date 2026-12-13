@@ -137,7 +137,11 @@ class State {
   ) {}
 
   copy(changes: Partial<State>): State {
-    return Object.assign(new State(this.todos, this.user, this.filter), changes);
+    return new State(
+      changes.todos ?? this.todos,
+      changes.user === undefined ? this.user : changes.user,
+      changes.filter ?? this.filter,
+    );
   }
 
   static initialState = new State([], null, 'all');
@@ -389,8 +393,12 @@ class LogIn extends Action {
 
   async reduce() {
     const user = await this.deps.api.logIn(this.credentials);
-    this.dispatch(new LoadTodos());
     return (state: State) => state.copy({ user });
+  }
+
+  after() {
+    // LoadTodos can now read the user from the store.
+    if (this.status.originalError == null) this.dispatch(new LoadTodos());
   }
 }
 
@@ -563,12 +571,14 @@ In Kiss, there are ready-made action classes, so you don't write the rollback by
 rollback is done right even when other changes happened in between:
 
 ```tsx title="Kiss"
-class AddTodo extends OptimisticCommand<State, Todo[]> {
+class AddTodo extends OptimisticCommand<State, readonly Todo[]> {
   constructor(readonly todo: Todo) { super(); }
+
+  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
 
   optimisticValue() { return [...this.state.todos, this.todo]; }
   getValueFromState(state: State) { return state.todos; }
-  applyValueToState(state: State, todos: Todo[]) { return state.copy({ todos }); }
+  applyValueToState(state: State, todos: readonly Todo[]) { return state.copy({ todos }); }
   sendCommandToServer() { return this.deps.api.addTodo(this.todo); }
   reloadFromServer() { return this.deps.api.loadTodos(); }
 }

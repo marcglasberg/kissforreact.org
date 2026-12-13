@@ -98,7 +98,8 @@ function AddRandomTodoButton() {
   const store = useStore();
 
   return (
-    <TouchableOpacity 
+    <TouchableOpacity
+      disabled={isLoading}
       onPress={() => store.dispatch(new AddRandomTodoAction())}>
         { isLoading 
           ? <ActivityIndicator /> 
@@ -166,7 +167,8 @@ function AddRandomTodoButton() {
 
   return (
     <View>
-      <TouchableOpacity 
+      <TouchableOpacity
+        disabled={isLoading}
         onPress={() => store.dispatch(new AddRandomTodoAction())}>
           { isLoading 
             ? <ActivityIndicator /> 
