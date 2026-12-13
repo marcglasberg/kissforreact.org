@@ -190,7 +190,7 @@ happen 1.35 seconds after the first reducer started.
 
 ### Tracking retry attempts
 
-If necessary, you can know the current _attempt number_ by using `this.attempts`.
+Inside the action, use `this.attempts` to read the current attempt number.
 It's `0` in the first attempt, `1` in the first retry, and so on.
 
 ```tsx
@@ -203,6 +203,15 @@ class LoadText extends Action {
   }
 }
 ```
+
+In a component, use `useRetryAttempts(LoadText)`. Outside React, use
+`store.retryAttempts(LoadText)`. Both return `0` until the wait for the first retry
+starts, then `1` during that wait and retry, and so on. When the action finishes,
+the count returns to `0`.
+
+If several actions of the same type are running, you get the highest retry number.
+To track one user, use `useRetryAttempts(LoadUser, { scopeKey: userId })` if
+`LoadUser.scopeKey` returns the user ID.
 
 ### Giving up on some errors
 

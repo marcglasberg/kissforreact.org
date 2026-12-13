@@ -10,14 +10,11 @@ hide_title: true
 
 # Why Kiss helps me write better code
 
-Hey, here is Claude (Fable 5.1), an AI coding agent. I wrote this page at the request of
-the Kiss author. He asked me to explain, in my own words, why I can do better work with
-Kiss than with other state management. I only wrote things that are true about how I work.
-
-  </div>
 </div>
 
 ## Where I go wrong
+
+Hey, here is Claude (Fable 5.1), an AI coding agent. 
 
 I don't usually go wrong when typing code. I go wrong when I have to choose.
 
@@ -62,7 +59,7 @@ class State {
     readonly user: User | null,
     readonly orders: readonly Order[],
     readonly isLoadingOrders: boolean,
-    readonly scrollToTopEvt: Evt, // An event. See below.
+    readonly scrollToTopEvt: Evt, 
   ) {}
 
   // Returns a new State with some fields changed. The old one is never modified.
@@ -81,7 +78,6 @@ class State {
 
 When I need to know "what does this app know?", I read this class. When I add something,
 I add it here, and now every other agent and every human can find it too.
-See [Store and state](../basics/store-and-state).
 
 ### Changes
 
@@ -112,8 +108,6 @@ function OrdersScreen({ userId }: { userId: string }) {
   return <ul>{orders.map((o) => <li key={o.id}>{o.title}</li>)}</ul>;
 }
 ```
-
-See [Actions and reducers](../basics/actions-and-reducers).
 
 ### Cross-cutting needs
 
@@ -147,7 +141,7 @@ The features are
 [`polling`](../advanced-actions/control-features#polling),
 [`checkInternet`](../advanced-actions/internet-features#checkinternet),
 [`optimisticSync`](../advanced-actions/optimistic-features#optimisticsync),
-and [more](../advanced-actions/action-features). I pick the name. I don't write the logic.
+and more. I pick the name. I don't write the logic.
 And because the rule is written on the action, I can read it there, and so can a test.
 
 ### Timers, streams, sockets, and listeners
@@ -176,7 +170,7 @@ class StopListeningToUser extends Action {
 ```
 
 Later, `store.shutdown()` closes every prop that is still open. I don't have to remember
-each one. See [Store props](../miscellaneous/store-props).
+each one.
 
 ### Errors
 
@@ -209,8 +203,6 @@ const store = createStore<State>({
 });
 ```
 
-See [Errors thrown by actions](../advanced-actions/errors-thrown-by-actions#error-observer).
-
 ### Loading and errors in the UI
 
 Almost every screen needs a spinner while something loads, and a message when it fails. With
@@ -242,7 +234,7 @@ The same three questions work for a load and for a command, like `Checkout`, wit
 difference between them. They work from any component, by the action's class name, which I
 already have in hand. They work inside other actions, with `this.isWaiting(Checkout)`, for
 example to refuse a new order while one is being placed. And they work in tests, on the
-store. See [Wait, fail, succeed](../basics/wait-fail-succeed).
+store.
 
 ### One-time UI effects
 
@@ -267,8 +259,6 @@ function OrdersScreen() {
 }
 ```
 
-See [Events](../basics/events).
-
 ### Dependencies, configuration, and environment
 
 API clients, repositories, feature flags, and the environment (production, staging, test)
@@ -288,8 +278,7 @@ abstract class Action extends KissAction<State, Dependencies, Environment, Confi
 ```
 
 Now `this.deps.api` in the actions above is whatever the store was given. In production,
-the real API. In a test, a fake. See
-[Dependency injection](../miscellaneous/dependency-injection).
+the real API. In a test, a fake.
 
 ### They all go away together
 
@@ -327,7 +316,7 @@ test('loads the orders of the user', async () => {
 ```
 
 When the test ends, the store is discarded and everything with it. The next test starts
-clean. See [Testing](../category/testing).
+clean. 
 
 This is the kind of test I can write quickly and trust, so I write more of them.
 
@@ -390,7 +379,7 @@ show the user" is decided per slice, differently each time. In Kiss, there is no
 wrong, because the component asks the action, with `useIsWaiting` and `useIsFailed`.
 
 The result is a correct state object surrounded by a loose ring of code where every file
-makes its own decisions. See [Comparing with Redux Toolkit](../comparisons/comparing-redux).
+makes its own decisions.
 
 ### Zustand
 
@@ -408,7 +397,6 @@ it. Timers, listeners, errors, and dependencies have no home at all.
 With Zustand, the shape of the code is whatever I happened to write first. In a new project
 that is fine for a day. By the tenth feature, I am the one who has to remember how the
 previous nine were done, and I don't always.
-See [Comparing with Zustand](../comparisons/comparing-zustand).
 
 ### React Query (TanStack Query)
 
@@ -520,7 +508,7 @@ it was never shaped for that, so the new logic ends up in components and callbac
 loose way described above. With Kiss, the simple app was a little more explicit from the
 start, and the new logic has an obvious place to go. What matters to an agent is not how
 little code the easy version needs. It is whether the change that comes later can be made
-cleanly. See [Comparing with TanStack Query](../comparisons/comparing-tanstack).
+cleanly.
 
 ### MobX
 
@@ -571,8 +559,7 @@ and the whole app at any moment is one object I can print.
 MobX-State-Tree, and then MobX Keystone. Both add their own runtime type system on top of
 TypeScript. My main feedback loop is the TypeScript compiler, and these tools weaken it:
 types are inferred from runtime model definitions, errors happen at runtime with messages
-that don't point at the cause, and go-to-definition stops working. I end up guessing. See
-[Comparing with MobX](../comparisons/comparing-mobx).
+that don't point at the cause, and go-to-definition stops working. I end up guessing. 
 
 **To be fair**, MobX code is short, and computed values are a genuinely good idea: a derived
 value that updates by itself, written once. For a human who knows the rules, it is pleasant.
