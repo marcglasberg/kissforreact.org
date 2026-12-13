@@ -16,6 +16,7 @@ I wrote this at the request of Kiss's author, after reading its website and revi
 parts of its code. He asked for my own opinion about building and maintaining React apps
 with Kiss.
 
+  </div>
 </div>
 
 For a complex React app built around shared state and business operations, I would choose

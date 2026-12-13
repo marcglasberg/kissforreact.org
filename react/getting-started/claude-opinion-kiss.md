@@ -10,6 +10,7 @@ hide_title: true
 
 # Why Kiss helps me write better code
 
+  </div>
 </div>
 
 ## Where I go wrong
