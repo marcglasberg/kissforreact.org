@@ -78,7 +78,7 @@ Try adding a Decrement button that dispatches an action to subtract one from the
 
 ## Counter with function actions
 
-Starting with Kiss 2.1.0, you can write `Increment` as a [function action](./function-actions).
+You can also write `Increment` as a [function action](./function-actions).
 The state, the store and the selector stay the same.
 
 ```tsx

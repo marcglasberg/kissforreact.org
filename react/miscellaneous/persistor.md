@@ -388,9 +388,15 @@ You should see those items surviving the reload.
 
 ### Class names and minification
 
-Give each custom class in `classesToSerialize` its own **stable name**.
-`ClassPersistor` saves that name with each object so it can restore the right
-class even if your build tools shorten JavaScript class names.
+When you build your app for production, your build tools may shorten JavaScript
+class names. This is called **minification**. For example, `TodoItem` might
+become `e` in one version of your app and `a` in the next. Another class
+might now use `e`. If the app saved an object under `e`, the next version
+could restore it as the wrong class or fail to restore it at all.
+
+`ClassPersistor` saves a **stable name** with each object so it can restore
+the correct class. Each custom class in `classesToSerialize` needs its own
+stable name, even if you disable minification. Set it with `typeName`:
 
 ```ts
 class TodoItem {
@@ -422,6 +428,12 @@ Each subclass needs its own name. When you create a `ClassPersistor`, it throws
 a `StoreException` if a custom class has no name, the name is empty or starts
 with `@`, or two classes use the same name.
 
+To catch missing names before you run the app, add
+`'kiss-for-react/missing-type-name': 'warn'` to your ESLint `rules`.
+This rule is off by default. It checks the state classes it can detect
+and reports conflicting names in `typeName` and `@stateClass`.
+`ClassPersistor` checks for duplicate names when you create it.
+
 See [Serializer](./serializer) to save and restore individual values yourself.
 
 ## Events
@@ -447,20 +459,29 @@ In mobile apps, you have to understand the app lifecycle to use the persistor co
 * Terminated: The app was killed, and is not running. It can be explicitly terminated by the user
   or the system.
 
-When the app goes to the **background**, you may want to call `store.pausePersistor()`
-to **pause** the persistor, and then **resume** it by calling `store.resumePersistor()`
-when the app comes back to the **foreground** .
+When the app goes into the **background**, call `await store.persistAndPausePersistor()`
+to save pending changes without waiting for the throttle interval. Keep the store
+open and call `store.resumePersistor()` when the app returns to the **foreground**.
+If you only want to pause automatic saves, use `store.pausePersistor()`.
 
-However, when the app is **terminated**, it's a different story.
-In this case, you must force the persistor to save the state immediately.
-This is necessary because a throttle of a few seconds was probably defined for the persistor.
-For example, suppose the throttle is 2 seconds (the default),
-but the app is killed 1 second after the last save.
+If the app gets a chance to run code **before termination** and you are done
+with the store, [shut down the store](./store-props#shutting-down-the-store).
 
-In this case, all state changes for the last second will be lost.
-To avoid this, as soon as you detect that the app is about to be killed,
-you should call `store.persistAndPausePersistor()` to save the state immediately,
-and then pause the persistor.
+```ts
+await store.shutdown();
+```
+
+Shutdown waits for any write in progress. If the persistor is ready and active,
+Kiss saves the latest pending changes immediately, ignoring the throttle.
+If you paused persistence, shutdown leaves it paused. This also prevents
+shutdown from saving the previous user's state during a reset or after a failed reset.
+
+Use `await store.shutdown({ persist: false })` to wait for a write in progress
+without starting a new one. Neither form deletes the saved state.
+
+If the final save fails, Kiss reports the error to the error observer and
+continues closing the store. The shutdown promise still resolves. The app
+needs enough time to finish the save before the process ends.
 
 ## Server-side rendering
 

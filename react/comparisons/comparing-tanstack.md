@@ -115,7 +115,7 @@ explain each line, with code.
 | `useIsFetching`, `useIsMutating`                                    | `useIsWaiting([LoadUser, LoadPosts])`, or `store.actionsInProgress()`                        |
 | `dehydrate`, `hydrate`, `HydrationBoundary`                         | `serverState`, `StoreSlice`                                                                  |
 | `persistQueryClient`                                                | The persistor                                                                                |
-| `QueryClient.clear()`, `removeQueries`                              | `store.reset()` for a new session, or an action to clear selected data                         |
+| `QueryClient.clear()`, `removeQueries`                              | `store.reset()` to replace all state, or an action to clear selected data                         |
 | `gcTime` (forget unused data)                                       | Not needed: dispatch a clean-up action in `onUnmount`                                        |
 | Devtools                                                            | `actionObserver`, `stateObserver` (no UI)                                                    |
 | `onlineManager.setOnline(false)` in tests                           | `store.setOnline(false)`, `store.forceInternetOnOffSimulation`                               |

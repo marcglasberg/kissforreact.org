@@ -8,8 +8,8 @@ Suppose Alice starts loading her orders, signs out, and hands the device to Bob.
 Alice's request might finish after Bob signs in. Replacing the state alone would let the
 old action put Alice's orders into Bob's state.
 
-Use `store.reset()` to start a new session in the **same store**. Kiss discards results
-from the previous session, removes its props and replaces its saved state. This works
+Use `store.reset()` to switch accounts in the **same store**. Kiss ignores results from
+actions dispatched before the reset, removes all store props and replaces the saved state. This works
 with or without a [persistor](./persistor).
 
 ## Write a logout action
@@ -44,13 +44,13 @@ In this example, your app supplies `auth` and `navigation`. Pass two things to `
 
 * **`initialState`** is the state for a signed-out user. It must contain no data from
   the previous account.
-* **`resetAction`** starts the new session. Pass a new action each time. Here it opens
+* Kiss dispatches **`resetAction`** after the reset. Pass a new action each time. Here it opens
   the sign-in screen. If your app already shows that screen based on the state,
   the action can simply return `null`.
 
-Why return `null` immediately? `LogoutAction` belongs to the session you just ended.
-It can no longer dispatch actions or read the store. Put any work for the new session
-in `GoToSignInAction`.
+Why return `null` immediately? `store.reset()` blocks all earlier actions, including
+`LogoutAction`, from reading the store or dispatching actions. Put any work that needs
+the store after reset in `GoToSignInAction`.
 
 ## What happens during reset
 
@@ -77,7 +77,8 @@ keep its `AbortController` in a store prop and pass its signal to the request.
 
 * Kiss skips `after()` if it hasn't started. If an old action tries to use
   `this.dispatch()`, `this.state`, `this.store` or `this.prop()`, Kiss throws
-  `AbortDispatchException`.
+  `ActionAbortedByStoreResetOrShutdownException`. This also happens after `store.shutdown()`.
+  Use `error instanceof AbortDispatchException` to check for this and other dispatch aborts.
 * Stop any listeners that call `store.dispatch()` directly. After reset, the store
   treats those calls as actions for the new user.
 * Kiss stops counting old actions in `store.isWaiting()`, aborts pending
@@ -89,7 +90,7 @@ keep its `AbortController` in a store prop and pass its signal to the request.
 Wait for `store.ready()` if the store is still loading saved data. While reset runs,
 Kiss rejects new dispatches and a second reset with `StoreException`.
 
-Catch reset errors where you dispatch `LogoutAction`. Once the old session ends,
+Catch reset errors where you dispatch `LogoutAction`. Once `store.reset()` aborts `LogoutAction`,
 its `wrapError()` and `after()` can no longer handle those errors.
 
 ```ts
@@ -103,7 +104,7 @@ async function onSignOut() {
 ```
 
 Even a successful logout can give `LogoutAction` the status `isDispatchAborted`
-because the action belonged to the old session.
+because `store.reset()` also aborts the action that called it.
 
 * **Sign-out fails.** If `auth.signOut()` throws, the example never calls `store.reset()`.
 * **Cleanup, deletion or saving fails.** Kiss leaves persistence paused and skips

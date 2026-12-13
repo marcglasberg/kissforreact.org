@@ -175,13 +175,29 @@ Kiss stops accepting actions, cancels timers and waits, and discards queued acti
 Actions already running can finish their external work, but Kiss ignores their results
 and skips `after()` if it hasn't started.
 
-Kiss removes all props and waits for their cleanup before closing the dependencies
-and then the configuration. If cleanup fails, Kiss reports the error and continues.
-Repeated calls to `store.shutdown()` return the same promise.
+If your app uses a [persistor](./persistor), shutdown waits for any write in
+progress. If the persistor is ready and you haven't paused it, Kiss then saves
+any remaining changes immediately, even if the throttle interval hasn't elapsed.
 
-Shutdown cancels scheduled saves and leaves the saved state in place. A write in
-progress can finish. To save the latest state, call `await store.persistAndPausePersistor()`
-before shutdown.
+```ts
+await store.shutdown();
+```
+
+To keep the last saved state and discard pending changes, use the following
+option. Kiss still waits for a write that has already started.
+
+```ts
+await store.shutdown({ persist: false });
+```
+
+The first call decides whether to save. Repeated calls return the same promise.
+After the save attempt, Kiss removes all props and waits for their cleanup
+before closing the dependencies and then the configuration. If saving or cleanup
+fails, Kiss reports the error and continues. The promise resolves even if the save fails.
+
+If the app only goes into the background, use `await store.persistAndPausePersistor()`
+to save changes and keep the store open. Call `store.resumePersistor()` when the app
+returns to the foreground.
 
 The store also implements `[Symbol.dispose]` and `[Symbol.asyncDispose]`, so you can use
 TypeScript's explicit resource management, which disposes the store at the end of the block:
