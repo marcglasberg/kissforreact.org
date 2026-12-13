@@ -199,7 +199,7 @@ and online when `navigator.onLine` is true, following the `visibilitychange`, `o
 To use something else, give `createStore` a `focusSource` or an `onlineSource`.
 Each is a function that gets a setter to call whenever the value changes
 (and right away, with the current value, if it knows it),
-and returns a function that stops listening, called by `store.dispose()`.
+and returns a function that stops listening, called by `store.shutdown()`.
 For example, in React Native:
 
 ```tsx

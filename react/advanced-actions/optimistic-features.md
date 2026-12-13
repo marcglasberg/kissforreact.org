@@ -621,14 +621,6 @@ Only the dispatch that took the key sends the requests (including the follow-ups
 `useIsWaiting(ToggleLike)` is `true` meanwhile. The dispatches made while the key is taken
 apply their optimistic value, and then finish right away.
 
-### Clearing
-
-`store.clearInternalActionProps()` (also called by `store.setShutDown(true)`) releases all
-keys at once, which is useful on logout. The dispatches made from then on send their own
-requests. An action whose request was in flight stops when that request finishes: it doesn't
-send follow-up requests, doesn't apply the server response, and doesn't call `onFinish`.
-It's aborted, so it doesn't fail, and doesn't show errors.
-
 ### Combining with other features
 
 `OptimisticSync` can only be combined with [checkInternet](./internet-features#checkinternet)
@@ -901,13 +893,6 @@ class Item {
   ) {}
 }
 ```
-
-### Clearing
-
-`store.clearInternalActionProps()` (also called by `store.setShutDown(true)`) releases all
-keys, and removes the revisions Kiss keeps for them, which is useful on logout. The server
-revisions you saved in the state are kept, and still used. As with `OptimisticSync`, an action
-whose request was in flight stops when that request finishes, and is aborted without failing.
 
 ### Combining with other features
 

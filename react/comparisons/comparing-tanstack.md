@@ -87,7 +87,7 @@ explain each line, with code.
 | `initialData`, `placeholderData`                                    | The `initialState` of the store                                                              |
 | `isPending`, `isError`, `error`                                     | `useIsWaiting(Action)`, `useIsFailed(Action)`, `useExceptionFor(Action)`                     |
 | `isFetching` while there is data (a refresh)                        | `useIsWaiting(Action)`, while the state already has the data                                 |
-| Status per `queryKey`                                               | `statusKey` in the action, and `{ statusKey }` in the hooks                                  |
+| Status per `queryKey`                                               | `scopeKey` in the action, and `{ scopeKey }` in the hooks                                  |
 | `useSuspenseQuery`, `throwOnError`                                  | `useSuspense(Action)`                                                                        |
 | `staleTime`                                                         | `fresh`                                                                                      |
 | `refetchOnMount`                                                    | `useStoreEffect({ onMount })`                                                                |
@@ -115,7 +115,7 @@ explain each line, with code.
 | `useIsFetching`, `useIsMutating`                                    | `useIsWaiting([LoadUser, LoadPosts])`, or `store.actionsInProgress()`                        |
 | `dehydrate`, `hydrate`, `HydrationBoundary`                         | `serverState`, `StoreSlice`                                                                  |
 | `persistQueryClient`                                                | The persistor                                                                                |
-| `QueryClient.clear()`, `removeQueries`                              | `store.logOut()`, `store.clearInternalActionProps()`, a reset action                         |
+| `QueryClient.clear()`, `removeQueries`                              | `store.reset()` for a new session, or an action to clear selected data                         |
 | `gcTime` (forget unused data)                                       | Not needed: dispatch a clean-up action in `onUnmount`                                        |
 | Devtools                                                            | `actionObserver`, `stateObserver` (no UI)                                                    |
 | `onlineManager.setOnline(false)` in tests                           | `store.setOnline(false)`, `store.forceInternetOnOffSimulation`                               |
@@ -302,18 +302,18 @@ const { isPending } = useQuery({ queryKey: ['user', userId], queryFn: () => api.
 ```
 
 Kiss's `useIsWaiting(LoadUser)` is true while **any** `LoadUser` runs. To get the status of
-one user, give the action a `statusKey`, and pass the same value to the hooks:
+one user, give the action a `scopeKey`, and pass the same value to the hooks:
 
 ```tsx
 class LoadUser extends Action {
   constructor(readonly userId: string) { super(); }
-  get statusKey() { return this.userId; }
+  get scopeKey() { return this.userId; }
   async reduce() { ... }
 }
 
-const isWaiting = useIsWaiting(LoadUser, { statusKey: userId });
-const isFailed = useIsFailed(LoadUser, { statusKey: userId });
-const error = useExceptionFor(LoadUser, { statusKey: userId });
+const isWaiting = useIsWaiting(LoadUser, { scopeKey: userId });
+const isFailed = useIsFailed(LoadUser, { scopeKey: userId });
+const error = useExceptionFor(LoadUser, { scopeKey: userId });
 ```
 
 See [Status per key](../basics/wait-fail-succeed#status-per-key).
@@ -336,7 +336,7 @@ if the user is still missing on the first render:
 
 ```tsx
 function UserName({ userId }: { userId: string }) {
-  useSuspense(LoadUser, { statusKey: userId });
+  useSuspense(LoadUser, { scopeKey: userId });
   const user = useSelect((state: State) => state.users[userId]);
   return user ? <p>{user.name}</p> : <Spinner />;
 }
@@ -767,8 +767,8 @@ Two differences:
   `'first'` or `'refresh'` aborts the loads that are running (like `cancelRefetch: true`).
 
 * The query key separates the lists (the comments of post 1, of post 2). In Kiss, override
-  `pagesKeyParams()` to return the post id. It's also the `statusKey`, so
-  `useIsWaiting(LoadComments, { statusKey: postId })` tells if that list is loading.
+  `pagesKeyParams()` to return the post id. It's also the `scopeKey`, so
+  `useIsWaiting(LoadComments, { scopeKey: postId })` tells if that list is loading.
 
 ## Prefetching
 
@@ -823,7 +823,7 @@ when the component unmounts:
 
 ```tsx
 store.abort(LoadPage);                        // All the LoadPage actions in progress.
-store.abort(LoadPage, { statusKey: page });   // Only the ones with this statusKey.
+store.abort(LoadPage, { scopeKey: page });   // Only the ones with this scopeKey.
 store.abort([LoadPage, LoadUser]);            // The actions of several classes.
 
 useStoreEffect({ onUnmount: (store) => store.abort(LoadPage) });
@@ -943,7 +943,7 @@ function SaveButton({ text }: { text: string }) {
 
 In Kiss, a mutation is just an action. It sends the change to the server in `reduce()`, and
 changes the state when the server answers. That's the `onSuccess`. The `wrapError()` method
-is the `onError`, and `after()` is the `onSettled`, since it always runs. The component shows
+is the `onError`, and `after()` is like `onSettled`. The component shows
 the progress with `useIsWaiting(SaveText)` and `useIsFailed(SaveText)`, like for any action:
 
 ```tsx
@@ -1185,13 +1185,10 @@ queryClient.clear();
 queryClient.removeQueries({ queryKey: ['user'] });
 ```
 
-In Kiss, the state is explicit, so you decide what to clear and when. To clear everything when
-the user logs out, call `store.logOut()`, which resets the state and forgets all the fresh
-periods, failures and polling. To clear a part of the state, dispatch a sync action:
+In Kiss, use [`store.reset()`](../miscellaneous/reset) on logout. To clear just the
+user field, dispatch a synchronous action.
 
 ```tsx
-await store.logOut({ initialState: State.initialState });
-
 class ClearUser extends Action {
   reduce() { return (state: State) => state.copy({ user: null }); }
 }

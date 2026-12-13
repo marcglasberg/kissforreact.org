@@ -294,14 +294,14 @@ The functions above work per action class. `useIsWaiting(LoadUser)` is true whil
 Suppose a list of users, where each row dispatches `LoadUser(userId)` to load its own user.
 With the functions above, every row would show a spinner while any one user loads.
 
-To tell the actions apart, give the action a `statusKey`. It's a getter that returns a value
+To tell the actions apart, give the action a `scopeKey`. It's a getter that returns a value
 made from the action's own fields:
 
 ```ts
 class LoadUser extends Action {
   constructor(readonly userId: string) { super(); }
 
-  get statusKey() { return this.userId; }
+  get scopeKey() { return this.userId; }
 
   async reduce() {
     let user = await loadUser(this.userId);
@@ -310,15 +310,15 @@ class LoadUser extends Action {
 }
 ```
 
-Then, pass the same value to the hooks, in the `statusKey` option. Each row now sees only its
+Then, pass the same value to the hooks, in the `scopeKey` option. Each row now sees only its
 own user:
 
 ```tsx
 function UserRow({ userId }: { userId: string }) {
 
-  const isWaiting = useIsWaiting(LoadUser, { statusKey: userId });
-  const isFailed = useIsFailed(LoadUser, { statusKey: userId });
-  const error = useExceptionFor(LoadUser, { statusKey: userId });
+  const isWaiting = useIsWaiting(LoadUser, { scopeKey: userId });
+  const isFailed = useIsFailed(LoadUser, { scopeKey: userId });
+  const error = useExceptionFor(LoadUser, { scopeKey: userId });
   const user = useSelect((state: State) => state.users[userId]);
 
   if (isWaiting) return <CircularProgress />;
@@ -333,7 +333,7 @@ returned by `useClearExceptionFor`. Without the option, they consider all action
 type, whatever their keys, as before.
 
 With an [array of action types](#several-action-types), the key applies to all the types:
-`useIsWaiting([LoadUser, LoadPosts], { statusKey: userId })`.
+`useIsWaiting([LoadUser, LoadPosts], { scopeKey: userId })`.
 
 The key can be a string, a number, an array like `[userId, cartId]`, or a plain object.
 Arrays and plain objects are compared by content.
@@ -348,13 +348,12 @@ Two rules:
 
 * **Failures stay in memory until cleared.** For `isWaiting`, nothing extra is kept. For
   `isFailed` and `exceptionFor`, the store keeps a small record of each failure (the action
-  type, the key, and the error). Without `statusKey` there is at most one record per action
-  class. With `statusKey`, there is one record per key that failed, for example one per user
+  type, the key, and the error). Without `scopeKey` there is at most one record per action
+  class. With `scopeKey`, there is one record per key that failed, for example one per user
   whose `LoadUser` failed. A record goes away when the action runs again for that key, when
-  you call `clearExceptionFor(LoadUser, { statusKey: userId })`, or when you call
+  you call `clearExceptionFor(LoadUser, { scopeKey: userId })`, or when you call
   `clearExceptionFor(LoadUser)` without a key, which clears all keys of that type.
-  `store.clearAllExceptions()` clears all types. You rarely need it, because `logOut()`,
-  `clearInternalActionProps()` and the shutdown of the store already call it.
+  `store.clearAllExceptions()` clears all types.
 
 ## Suspense and error boundaries
 
@@ -366,7 +365,7 @@ Suspense boundary. Before the effect runs, `UserName` shows a spinner if the sta
 
 ```tsx
 function UserName({ userId }: { userId: string }) {
-  useSuspense(LoadUser, { statusKey: userId });
+  useSuspense(LoadUser, { scopeKey: userId });
   const user = useSelect((state: State) => state.users[userId]);
   return user ? <p>{user.name}</p> : <CircularProgress />;
 }
@@ -407,7 +406,7 @@ This is what happens:
 
 * **Otherwise**, the hook returns, and the component renders normally.
 
-Without `statusKey`, `useSuspense(LoadUser)` suspends while **any** `LoadUser` runs (or any
+Without `scopeKey`, `useSuspense(LoadUser)` suspends while **any** `LoadUser` runs (or any
 action of a subclass, like `useIsWaiting`), and throws the most recent failure of the type.
 
 When the component needs the result of several actions, pass an array:

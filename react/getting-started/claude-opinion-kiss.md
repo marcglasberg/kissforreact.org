@@ -168,7 +168,7 @@ class StopListeningToUser extends Action {
 }
 ```
 
-Later, `store.dispose()` closes every prop that is still open. I don't have to remember
+Later, `store.shutdown()` closes every prop that is still open. I don't have to remember
 each one. See [Store props](../miscellaneous/store-props).
 
 ### Errors
@@ -295,7 +295,7 @@ the state, the props, the listeners, and the dependencies are gone with it. Noth
 into the next test or the next request.
 
 ```tsx
-store.dispose(); // Closes every prop. The store, its state and its dependencies can then be garbage collected.
+await store.shutdown(); // Closes every prop. The store, its state and its dependencies can then be garbage collected.
 ```
 
 ## How I test
@@ -318,7 +318,7 @@ test('loads the orders of the user', async () => {
   await store.dispatchAndWait(new LoadOrders('user-1'));
 
   expect(store.state.orders).toEqual([order1, order2]);
-  store.dispose();
+  await store.shutdown();
 });
 ```
 

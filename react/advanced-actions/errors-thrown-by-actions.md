@@ -2,9 +2,6 @@
 sidebar_position: 8
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
-
 # Errors thrown by actions
 
 When your action runs, it may encounter problems. Examples include:
@@ -39,9 +36,7 @@ This is what happens if an action throws an error:
   the reducer will stop in its tracks before completing. It will not return a new state,
   and the store's state will **not** be modified.
 
-* **After**: The action's `after()` function will **always** be called, no matter if the other
-  two functions threw errors or not. For this reason, if you need to clean up some action
-  resources, you should do it here.
+* **After**: Kiss calls `after()` even if `before()` or `reduce()` throws.
 
 :::tip
 
@@ -52,143 +47,78 @@ you can check its [action status](./action-status).
 
 <br></br>
 
-Now let's create an example to help us think about error handling in actions.
-
-Here is a `LogoutAction` that checks if there is an internet connection,
-in which case it deletes the app database, sets the store to its initial state,
-and navigates to the login screen:
+Suppose a user taps **Send** in a group chat. The app dispatches `SendMessageAction`.
 
 ```ts
-class LogoutAction extends Action {
+class SendMessageAction extends Action {
+  constructor(readonly text: string) { super(); }
 
   async reduce() {
-    await this.checkInternetConnection();
-    await this.deleteDatabase();
-    this.dispatch(new NavigateToLoginScreenAction());
-    
-    return () => State.initialState;
-  }
-  
-  async checkInternetConnection() { ... }  
-  async deleteDatabase() { ... }
-}
-```
-
-In the above code, suppose the `checkInternetConnection()` function checks if there is an
-internet connection. If there isn't, it throws an error.
-Here is the code
-for <a href="https://developer.mozilla.org/en-US/docs/Web/API/Navigator/onLine">React</a>
-and <a href="https://www.npmjs.com/package/@react-native-community/netinfo">React Native</a>:
-
-<Tabs>
-<TabItem value="rw" label="React">
-
-```ts
-async checkInternetConnection() { 
-  if (!navigator.onLine) {
-    throw new NoInternetConnectionError();
-  }  
-}
-```
-
-</TabItem>
-<TabItem value="rn" label="React Native">
-
-```ts
-async checkInternetConnection() {
-  const state = await NetInfo.fetch();
-  if (state.isConnected === false) {
-    throw new NoInternetConnectionError();
+    await api.sendMessage(this.text);
+    return null;
   }
 }
+
+dispatch(new SendMessageAction('See you at six!'));
 ```
 
-</TabItem>
-</Tabs>
+While the user was typing, an admin made the chat read-only. The server rejects
+the message and returns "Permission denied" as plain text.
 
-With this example in mind, let's explore our options.
+```ts
+const api = {
+  async sendMessage(text: string) {
+    const response = await fetch('/messages', { method: 'POST', body: text });
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+  }
+};
+```
+
+Since `reduce()` awaits `api.sendMessage()`, the error also makes `reduce()` fail.
+The action never reaches `return null`.
 
 ## Local error handling
 
-If your action throws some error,
-you probably want to collect as much information as possible about it.
-This can be useful for debugging, or for showing the user a more informative error message.
+If you saw "Permission denied" in a log, how would you know whether the user
+tried to send a message, edit one, or delete one?
 
-In the above code, if `checkInternetConnection()` throws an error,
-you want to know that you have a connection problem,
-but you also want to know this happened during the logout action.
-In fact, you want all errors thrown by this action to reflect that.
-
-The solution is overriding your action's **`wrapError()`** function.
-
-It acts as a sort of "catch" statement of the action,
-getting all errors thrown by the action.
-You if you wish, this function can then return a new error to be thrown.
-In other words:
-
-* To modify the error, override the `wrapError()` function and return something.
-* To keep the error the same, just return it unaltered, or don't override `wrapError()`.
-
-Usually, you'll want to wrap the error inside another that better describes the failed action,
-or contains more information. For example, this is how you could do it in the `LogoutAction`:
+Override `wrapError()` in `SendMessageAction` to add that context.
 
 ```ts
-class LogoutAction extends Action {
-  async reduce() {
-    // ...
-  }
-
-  wrapError(error: any) {
-    return new LogoutError("Logout failed", error);
-  }
+wrapError(error: unknown) {
+  return new Error('Could not send the message.', { cause: error });
 }
 ```
 
-Note the `LogoutError` above includes the original error as a cause, so no information is lost.
+The new error describes the operation. Its `cause` keeps the original error.
+To keep the original error unchanged, return it directly or omit `wrapError()`.
 
 ## Showing a dialog to the user
 
-Now suppose we want to show a dialog to the user, saying the logout failed, no matter
-what the error was.
+To tell the user that the message failed to send, throw a
+[`UserException`](../basics/user-exceptions). Kiss shows its message in the dialog
+you configured with `showUserException`.
 
-As [previously discussed](../basics/user-exceptions), 
-throwing a `UserException` will show the exception's message to the user,
-in the dialog you set up with the store's `showUserException`.
-
-This is a possible solution, using `try/catch`:
+You can catch the error in `reduce()` with `try/catch`.
 
 ```ts
-class LogoutAction extends Action {
-
-  async reduce() {
-    try {
-      await this.checkInternetConnection();
-      await this.deleteDatabase();
-    } catch (error) {
-      throw new UserException('Logout failed', {hardCause: error});
-    }
-      
-    this.dispatch(new NavigateToLoginScreenAction());    
-    return () => State.initialState;
+async reduce() {
+  try {
+    await api.sendMessage(this.text);
+    return null;
+  } catch (error) {
+    throw new UserException('Could not send the message.', { hardCause: error });
   }
 }
 ```
 
-However, you can achieve the same by overriding the `wrapError()` function:
+Or keep the original `reduce()` and return the same `UserException` from `wrapError()`.
 
 ```ts
-class LogoutAction extends Action {
-
-  async reduce() {
-    await this.checkInternetConnection();
-    await this.deleteDatabase();      
-    this.dispatch(new NavigateToLoginScreenAction());    
-    return () => State.initialState;
-  }
-  
-  wrapError(error: any) {
-    return new UserException('Logout failed', {hardCause: error});
-  }  
+wrapError(error: unknown) {
+  return new UserException('Could not send the message.', { hardCause: error });
 }
 ```
 
@@ -212,20 +142,18 @@ export abstract class Action extends KissAction<State> {
 }
 ```
 
-Now you can easily add the `wrapErrorMessage` function in all your desired actions,
-to make sure all action errors are wrapped in a `UserException`:
+Now each action only needs to supply its own error message.
 
 ```ts
-class LogoutAction extends Action {
+class SendMessageAction extends Action {
+  constructor(readonly text: string) { super(); }
 
-  wrapErrorMessage = () => 'The logout failed';
-   
+  wrapErrorMessage = () => 'Could not send the message.';
+
   async reduce() {
-    await this.checkInternetConnection();
-    await this.deleteDatabase();      
-    this.dispatch(new NavigateToLoginScreenAction());    
-    return () => State.initialState;
-  }    
+    await api.sendMessage(this.text);
+    return null;
+  }
 }
 ```
 

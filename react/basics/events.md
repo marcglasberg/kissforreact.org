@@ -292,7 +292,7 @@ different `EvtState` than the last one it saw:
 | Unrelated re-render                       | Doesn't fire |
 
 In the initial state, use `EvtState.spent()`, which never fires. With a `new EvtState()`
-there instead, the components would fire again when a `logOut` puts the initial state back.
+there instead, the components would fire again whenever you restore the initial state.
 
 ## Persistence
 

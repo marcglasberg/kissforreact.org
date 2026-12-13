@@ -97,7 +97,7 @@ line, with code.
 | `combine`, `$store.map`                                        | Getters on the `State` class, a `Selector` class, or a cached field           |
 | `attach({ source, effect })`                                   | `this.state` inside the action                                                |
 | `createGate` and `useGate`                                     | `useStoreEffect({ onMount, onUnmount })`                                      |
-| `.reset(loggedOut)` on every store                             | `store.logOut()`, or `UpdateStateAction`                                      |
+| `.reset(loggedOut)` on every store                             | `store.reset()`, or `UpdateStateAction`                                      |
 | `fork({ values, handlers })`                                   | `new Store({ initialState, dependencies })`                                   |
 | `allSettled(unit, { scope })`                                  | `store.dispatchAndWait(action)`                                               |
 | `scope.getState($todos)`                                       | `store.state.todos`                                                           |
@@ -311,8 +311,8 @@ class LoadTodos extends Action {
 }
 ```
 
-If the status must be per item, as in "is user 42 loading?", give the action a `statusKey`, and
-pass the same key to the hooks: `useIsWaiting(LoadUser, { statusKey: userId })`. In Effector,
+If the status must be per item, as in "is user 42 loading?", give the action a `scopeKey`, and
+pass the same key to the hooks: `useIsWaiting(LoadUser, { scopeKey: userId })`. In Effector,
 `pending` is per effect, so a per-item status is a store you build by hand. See
 [Wait, fail, succeed](../basics/wait-fail-succeed).
 
@@ -594,16 +594,14 @@ $filter.reset(loggedOut);
 
 A new store that forgets its `.reset` keeps the old user's data after logout.
 
-In Kiss, there is one state, so resetting it is one action. And on logout, `store.logOut()` does
-more than reset: it waits for the running actions, deletes the persisted state, and puts the
-initial state back:
+In Kiss, one action restores the initial state for the whole app.
 
 ```tsx title="Kiss"
 store.dispatch(new UpdateStateAction(() => State.initialState));
-
-// On logout.
-await store.logOut({ initialState: State.initialState });
 ```
+
+For [logout](../miscellaneous/reset), use `store.reset()` so requests from the previous
+account can't change the new user's state.
 
 ## Dependencies
 
@@ -751,7 +749,7 @@ test('loads the todos', async () => {
 
   expect(store.state.todos).toEqual([todo1, todo2]);
   expect(store.isFailed(LoadTodos)).toBe(false);
-  store.dispose();
+  await store.shutdown();
 });
 ```
 

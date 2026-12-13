@@ -72,14 +72,14 @@ but the spinner only goes away when the request ends.
 
 ### Aborting only some actions
 
-Pass `{ statusKey }` to abort only the actions with that [statusKey](../basics/wait-fail-succeed#status-per-key):
+Pass `{ scopeKey }` to abort only the actions with that [scopeKey](../basics/wait-fail-succeed#status-per-key):
 
 ```tsx
-store.abort(LoadUser, { statusKey: userId });
+store.abort(LoadUser, { scopeKey: userId });
 ```
 
 With an array of types, the key applies to all of them:
-`store.abort([LoadUser, LoadPosts], { statusKey: userId })`.
+`store.abort([LoadUser, LoadPosts], { scopeKey: userId })`.
 
 ### Aborting when a component unmounts
 

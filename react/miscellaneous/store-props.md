@@ -2,7 +2,7 @@
 sidebar_position: 7
 ---
 
-# Store props, and disposing the store
+# Store props and shutdown
 
 Apps have long-lived things that are not state: intervals and timeouts, WebSockets,
 `EventSource`s, `AbortController`s, Firebase `onSnapshot` listeners (which return an
@@ -49,9 +49,8 @@ class StopListeningToUser extends Action {
 
 When to dispatch these actions depends on how long the listener should live:
 
-* If it should run all the time, dispatch the start action as soon as the app launches,
-  right after creating the store. Stop it when the app finishes, with
-  [`store.dispose()`](#disposing-the-store).
+* To listen while a user is signed in, start the listener when the user signs in.
+  Kiss stops it on [logout](#logout).
 
 * If it should run only while a screen is open, start it when the screen mounts, and stop it
   when it unmounts, with [`useStoreEffect`](../basics/hooks-to-dispatch-actions#dispatching-when-the-component-mounts):
@@ -135,7 +134,7 @@ Some things to note:
   promise that rejects, the error is given to the `errorObserver` (with a `null` action), or
   logged if there is none. The other props are still disposed.
 * **The `dispose` option can be async.** `disposeProp` and `disposeProps` don't wait for it,
-  but `store.dispose()` and `logOut` do.
+  but `store.shutdown()` and [`store.reset()`](./reset) do.
 
 ## Disposing many props
 
@@ -154,56 +153,33 @@ The props are disposed in the order they were set.
 
 ## Logout
 
-By default, `logOut()` keeps the props, since some of them belong to the app, and not to the
-user: a connectivity listener, for example. Pass `disposeProps: true` to dispose all of them, or
-a predicate to dispose only the ones that belong to the user:
+[`store.reset()`](./reset) removes all props and waits for cleanup. In the Firestore
+example above, Kiss calls the unsubscribe function you registered with `setProp`.
+
+Keep services that should survive logout in [dependencies](./dependency-injection).
+
+## Shutting down the store
+
+Call `await store.shutdown()` when you are done with the store. For example, shut down
+the store at the end of each test or after each [server request](./server-side-rendering#one-store-per-request).
 
 ```tsx
-await store.logOut({
-  initialState: State.initialState,
-  disposeProps: (key) => key !== 'connectivity',
-});
+afterEach(() => store.shutdown());
 ```
 
-They are disposed right away, when logOut starts, so that the previous user's timers and
-listeners stop before the new user logs in.
+`store.isShutdown` becomes true immediately. You can't restart the store.
 
-## Disposing the store
+Kiss stops accepting actions, cancels timers and waits, and discards queued actions.
+Actions already running can finish their external work, but Kiss ignores their results
+and skips `after()` if it hasn't started.
 
-To end the store, call `store.dispose()`. This is useful at the end of each test, so that
-timers and listeners don't leak from one test to the next, and don't keep Jest from exiting:
+Kiss removes all props and waits for their cleanup before closing the dependencies
+and then the configuration. If cleanup fails, Kiss reports the error and continues.
+Repeated calls to `store.shutdown()` return the same promise.
 
-```tsx
-let store: Store<State>;
-
-beforeEach(() => { store = createStore<State>({ initialState: State.initialState }); });
-afterEach(() => store.dispose());
-```
-
-It's also how the store that loads the data of a request is ended, at the end of the request,
-in [server-side rendering](./server-side-rendering#one-store-per-request).
-
-It does the following, in order:
-
-1. Shuts down the store (`setShutDown(true)`), so that the actions dispatched from now on are
-   aborted. This also calls `clearInternalActionProps()`, which stops the polling, the retries,
-   the debounce timers, the sequential queues, and the other action features.
-2. Cancels the `dispatchWhen`s that are still waiting, so their actions are not dispatched, and
-   their `onTimeout` is not called.
-3. Pauses the persistor, and cancels its pending save. A save that is already running still
-   finishes. If you want the current state saved first, call `await store.persistAndPausePersistor()`
-   before.
-4. Disposes all the props, and removes them.
-
-It returns a promise that resolves when the async disposals of the props finish. It never
-rejects: a disposal that fails is reported as explained above, and the other props are still
-disposed.
-
-The store can't be used again. `setShutDown(false)` doesn't turn it back on, and a prop set
-after it (for example, by an async action that was still running) is disposed right away, and
-not kept. `store.isDisposed` tells if the store was disposed. Calling `dispose()` again does
-nothing. Note the actions that were already running still finish, and may still change the
-state.
+Shutdown cancels scheduled saves and leaves the saved state in place. A write in
+progress can finish. To save the latest state, call `await store.persistAndPausePersistor()`
+before shutdown.
 
 The store also implements `[Symbol.dispose]` and `[Symbol.asyncDispose]`, so you can use
 TypeScript's explicit resource management, which disposes the store at the end of the block:
@@ -224,7 +200,7 @@ test('Selecting an item', async () => {
 3. The timer or listener callback should dispatch actions to put the data into the state.
 4. Give `setProp` a `dispose` option for timers and functions. Other things, like an
    `AbortController` or a `WebSocket`, Kiss knows how to close.
-5. Call `store.dispose()` when the app finishes, and at the end of each test.
+5. Call `store.shutdown()` when the app finishes, and at the end of each test.
 
 See also [dependency injection](./dependency-injection), for the services the actions use
 (API clients, repositories, etc), which are injected into the store and disposed with it.

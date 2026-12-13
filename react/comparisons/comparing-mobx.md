@@ -536,7 +536,7 @@ In Kiss, the same needs have more direct answers, and none of them needs a dispo
 
 Long-lived things, like listeners, sockets, and timers, go in the store **props**. An action
 creates them and gives them to the store with `setProp`, along with the function that closes
-them. Then `store.dispose()` closes all of them at once. See
+them. Then `store.shutdown()` closes all of them at once. See
 [Store props](../miscellaneous/store-props).
 
 ## Dependencies
@@ -762,7 +762,7 @@ test('loads the todos', async () => {
 
 In Kiss, you create a store with any initial state and fake dependencies, dispatch the
 action, wait for it, and check the state. Each state is a value, so you can compare whole
-states. When the test ends, `store.dispose()` closes every prop, so nothing leaks into the
+states. When the test ends, `store.shutdown()` closes every prop, so nothing leaks into the
 next test:
 
 ```tsx title="Kiss"
@@ -776,7 +776,7 @@ test('loads the todos', async () => {
 
   expect(store.state.todos).toEqual([todo1, todo2]);
   expect(store.isWaiting(LoadTodos)).toBe(false);
-  store.dispose();
+  await store.shutdown();
 });
 ```
 

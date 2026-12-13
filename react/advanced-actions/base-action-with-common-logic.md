@@ -4,8 +4,10 @@ sidebar_position: 6
 
 # Base action with common logic
 
-In Kiss, all actions must extend `KissAction<State>`.
-For example:
+If you use the **class actions** style, you can extend a base action
+(this page is not relevant if you use [function actions](../basics/function-actions)).
+
+Here is an action that extends `KissAction<State>` directly.
 
 ```tsx
 import { KissAction } from 'kiss-for-react';

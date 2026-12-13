@@ -102,7 +102,7 @@ line, with code.
 | An invoked actor, stopped when its state is exited              | `ignoreOld`, `store.abort()`, `abortReduce()`                                 |
 | `signal` in `fromPromise`                                       | `this.abortSignal`                                                            |
 | `entry` and `exit` actions                                      | The action that changes the step does it                                      |
-| `spawn` (one actor per item)                                    | `statusKey`                                                                   |
+| `spawn` (one actor per item)                                    | `scopeKey`                                                                   |
 | `sendTo`, `system.get(systemId)`                                | Not needed. Actions read the whole state, and dispatch other actions.         |
 | `emit`, and `actorRef.on(...)` in a component                   | `Evt` in the state, and `useEvent`                                            |
 | `machine.provide({ actors, actions })`                          | `dependencies` in `createStore`, and `store.mocks` in tests                   |
@@ -636,7 +636,7 @@ class HideToast extends Action {
 
 For timers that repeat, like a clock, an action creates the interval and gives it to the store
 with `setProp`, along with the function that stops it. Another action stops it with
-`disposeProp`. And `store.dispose()` stops all of them at once, at the end of the app, or at the
+`disposeProp`. And `store.shutdown()` stops all of them at once, at the end of the app, or at the
 end of each test:
 
 ```tsx title="Kiss"
@@ -790,19 +790,19 @@ own actor, and you remove the actor from the context when it's no longer needed:
 },
 ```
 
-In Kiss, there are no actors to keep. Give the action a `statusKey`, and pass the same key to
+In Kiss, there are no actors to keep. Give the action a `scopeKey`, and pass the same key to
 the hooks. Each row sees only its own todo:
 
 ```tsx title="Kiss"
 class SaveTodo extends Action {
   constructor(readonly todo: Todo) { super(); }
-  get statusKey() { return this.todo.id; }
+  get scopeKey() { return this.todo.id; }
   async reduce() { ... }
 }
 
 function TodoRow({ todo }: { todo: Todo }) {
-  const isSaving = useIsWaiting(SaveTodo, { statusKey: todo.id });
-  const isFailed = useIsFailed(SaveTodo, { statusKey: todo.id });
+  const isSaving = useIsWaiting(SaveTodo, { scopeKey: todo.id });
+  const isFailed = useIsFailed(SaveTodo, { scopeKey: todo.id });
   ...
 }
 ```
@@ -1015,7 +1015,7 @@ test('loads the todos', async () => {
 
   expect(store.state.todos).toEqual([todo1, todo2]);
   expect(store.isFailed(LoadTodos)).toBe(false);
-  store.dispose();
+  await store.shutdown();
 });
 ```
 

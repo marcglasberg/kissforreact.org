@@ -273,19 +273,19 @@ function MyComponent() {
 
 These hooks work per action class: `useIsWaiting(LoadUser)` is true while **any**
 `LoadUser` runs. In a list where each row loads its own user,
-give the action a `statusKey`, and pass the same key to the hooks,
+give the action a `scopeKey`, and pass the same key to the hooks,
 so that each row sees only its own user:
 
 ```tsx
 class LoadUser extends Action {
   constructor(readonly userId: string) { super(); }
-  get statusKey() { return this.userId; }
+  get scopeKey() { return this.userId; }
   async reduce() { ... }
 }
 
 function UserRow({ userId }: { userId: string }) {
-  const isWaiting = useIsWaiting(LoadUser, { statusKey: userId });
-  const isFailed = useIsFailed(LoadUser, { statusKey: userId });
+  const isWaiting = useIsWaiting(LoadUser, { scopeKey: userId });
+  const isFailed = useIsFailed(LoadUser, { scopeKey: userId });
   ...
 }
 ```
@@ -315,7 +315,7 @@ and `UserName` shows a spinner on the first render if the user is still missing:
 
 ```tsx
 function UserName({ userId }: { userId: string }) {
-  useSuspense(LoadUser, { statusKey: userId });
+  useSuspense(LoadUser, { scopeKey: userId });
   const user = useSelect((state: State) => state.users[userId]);
   return user ? <p>{user.name}</p> : <Spinner />;
 }
@@ -743,7 +743,7 @@ again.
 
 [Learn more](/react/advanced-actions/paged-loading)
 
-# Disposing the store
+# Shutting down the store
 
 Apps have long-lived things that are not state, and must not go in the state: intervals,
 WebSockets, `EventSource`s, `AbortController`s, listeners etc.
@@ -767,10 +767,8 @@ class StopClock extends Action {
 }
 ```
 
-To end the store, when the app finishes, the user logs out, or at the end of each test,
-call `store.dispose()`. It shuts down the store, stops all the action features, cancels
-the waiting `dispatchWhen`s, pauses the persistor, and disposes all the props.
-It returns a promise that waits for the async disposals.
+When the app finishes or a test ends, call `await store.shutdown()` to stop the store
+permanently and release its resources.
 
 [Learn more](/react/miscellaneous/store-props)
 

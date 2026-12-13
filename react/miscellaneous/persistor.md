@@ -291,7 +291,8 @@ To use it, you must provide these function:
 * `loadSerialized`: a function that returns the serialized state.
 * `saveSerialized`: a function that saves the serialized state.
 * `deleteSerialized`: a function that deletes the serialized state.
-* `classesToSerialize`: an array of all the _custom_ classes that are part of your state.
+* `classesToSerialize`: all the custom classes in your state. Each needs its own
+  [stable name](#class-names-and-minification).
 
 In more detail, here's the `ClassPersistor` constructor signature:
 
@@ -392,120 +393,41 @@ sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-ori
 
 ### Class names and minification
 
-The `ClassPersistor` saves each object together with the name of its class,
-and uses that name to recreate the object when the state is read back.
+Give each custom class in `classesToSerialize` its own **stable name**.
+`ClassPersistor` saves that name with each object so it can restore the right
+class even if your build tools shorten JavaScript class names.
 
-However, production builds usually **minify** class names.
-For example, `TodoItem` may become `e`.
-If that happens, different classes may end up with the same name,
-and the names may change from one version of your app to the next,
-so the saved state can't be read back correctly.
-
-To protect you, the `ClassPersistor` checks this when it's created.
-If class names are being minified, and some class in `classesToSerialize`
-has no `typeName` (see below), it throws a `StoreException`.
-It also throws if two different classes would be saved under the same name.
-Built-in classes, like `Date`, are not checked, since they are not saved by their class name.
-
-Note that this normally only happens in production builds, since development builds are not
-minified, so make sure to test a production build of your app before releasing it.
-The exception is a class with no `typeName` whose name looks minified
-(one or two characters, starting with a lowercase letter, `_` or `$`, like `e` or `ab`).
-That class makes the `ClassPersistor` throw in development builds too.
-
-There are two ways to fix this. You can use either one, or both.
-
-**Option 1: Give your state classes a `typeName`**
-
-Add a static `typeName` to each class in `classesToSerialize`.
-When present, it's used instead of the class name, and it's not affected by minification:
-
-```tsx
+```ts
 class TodoItem {
   static readonly typeName = 'TodoItem';
-  ...
+
+  constructor(readonly text: string) {}
 }
 ```
 
-This works with any bundler, and also lets you rename a class later
-without breaking the state saved by older versions of your app:
-just keep the same `typeName`.
+If your project uses decorators, you can give the class the same name with
+`@stateClass('TodoItem')`. You can then omit the static field.
 
-Note a `typeName` is **not inherited**. If a class extends another class,
-it must declare its own `typeName`.
+```ts
+import { stateClass } from 'kiss-for-react';
 
-**Option 2: Turn off class name minification**
-
-Tell your bundler's minifier to keep class names. The rest of your code is still minified.
-For example:
-
-<Tabs>
-<TabItem value="webpack" label="Webpack (Terser)">
-
-```js
-// webpack.config.js
-const TerserPlugin = require('terser-webpack-plugin');
-
-module.exports = {
-  optimization: {
-    minimizer: [new TerserPlugin({ terserOptions: { keep_classnames: true } })],
-  },
-};
+@stateClass('TodoItem')
+class TodoItem {
+  constructor(readonly text: string) {}
+}
 ```
 
-</TabItem>
-<TabItem value="vite" label="Vite 8+">
+`@stateClass` without a name only marks the class for the linter. In that case,
+keep the static field. If you specify the name in both places, the names must match.
 
-```js
-// vite.config.js
-export default {
-  build: {
-    rolldownOptions: {
-      output: { minify: { mangle: { keepNames: true } } },
-    },
-  },
-};
-```
+Keep the saved name when you rename a class. For example, if you rename
+`TodoItem` to `Task`, keep `'TodoItem'` and list `Task` in `classesToSerialize`.
 
-</TabItem>
-<TabItem value="vite7" label="Vite 7 and older">
+Each subclass needs its own name. When you create a `ClassPersistor`, it throws
+a `StoreException` if a custom class has no name, the name is empty or starts
+with `@`, or two classes use the same name.
 
-```js
-// vite.config.js
-export default {
-  esbuild: { keepNames: true },
-};
-```
-
-</TabItem>
-<TabItem value="metro" label="React Native (Metro)">
-
-```js
-// metro.config.js
-const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
-const defaultConfig = getDefaultConfig(__dirname);
-
-module.exports = mergeConfig(defaultConfig, {
-  transformer: {
-    minifierConfig: {
-      ...defaultConfig.transformer.minifierConfig,
-      keep_classnames: true,
-      // Needed because React Native's Babel preset turns classes into functions.
-      keep_fnames: true,
-    },
-  },
-});
-```
-
-</TabItem>
-</Tabs>
-
-The exact option depends on your bundler and its version,
-so check its documentation if the above doesn't apply to you.
-
-**Next.js** has no setting to keep only class names, so we recommend option 1.
-The only way to keep them is `next build --no-mangling`, which turns off the minification
-of **all** names, not only class names, and makes your JavaScript considerably larger.
+See [Serializer](./serializer) to save and restore individual values yourself.
 
 ## Events
 
@@ -558,48 +480,9 @@ for how the two renders work, and what to do when the server needs per-user info
 
 ## Log out
 
-When your user logs out of your app, or deletes its user account,
-you want to go back to the login page, and allow another user to log in,
-or start a new sign-up process.
-
-To that end, you need to delete the persisted state, and return the store
-state to its initial-state.
-
-You may be temped to write `dispatch(new UpdateStateAction((state: State) => initialState));`
-but that's not so simple. The persistor may be waiting for the throttle period, some async
-actions may still be running, etc. Thankfully, Kiss provides you with a `store.logOut()`
-function that you can call to perform this process safely.
-
-This is how you can do it:
-
-```ts
-await store.logOut({
-  initialState: State.initialState,
-  throttle: 3000,
-  actionsThrottle: 6000,
-});
-```  
-
-When this function returns, your initial store state will be restored to its initial state.
-
-Defining `throttle` and `actionsThrottle` above is optional, because
-the default `throttle` is 3 seconds, and the default `actionsThrottle` is 6 seconds.
-This is how `logOut()` uses them:
-
-- Waits for `throttle` milliseconds to make sure all async processes that the app may
-  have started have time to finish.
-
-- Waits for all actions currently running to finish, but wait at most `actionsThrottle`
-  milliseconds. If the actions are not finished by then, the state will be deleted anyway.
-
-:::warning
-
-If you know about any timers or async processes that you may have started, you should stop/cancel
-them all **before** calling the `logOut()` function.
-
-Also, it's up to you to redirect the user to the login page after `logOut()` returns.
-
-:::
+On [logout](./reset), `store.reset()` waits for any write in progress, deletes the
+saved state and saves the new initial state. If reset fails during cleanup or saving,
+persistence stays paused.
 
 ## Manually accessing the persistor
 

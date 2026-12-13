@@ -502,6 +502,7 @@ label {
 ```tsx title="State.ts"
 // A single todo item.
 export class TodoItem {
+  static readonly typeName = 'TodoItem';
   constructor(public readonly text: string, public readonly completed: boolean = false) {}
 
   toggleCompleted() {
@@ -519,6 +520,7 @@ export class TodoItem {
 
 // The list of all todo items.
 export class TodoList {
+  static readonly typeName = 'TodoList';
   constructor(public readonly items: readonly TodoItem[] = []) {}
 
   addTodoFromText(text: string): TodoList {
@@ -587,6 +589,7 @@ export enum Filter {
 
 // The app state
 export class State {
+  static readonly typeName = 'State';
   readonly todoList: TodoList;
   readonly filter: Filter;
 

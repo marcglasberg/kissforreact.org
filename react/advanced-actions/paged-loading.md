@@ -183,8 +183,8 @@ the load started. So, if another action removed an item meanwhile, the item stay
 
 If the same action class loads different lists (one per user, per post, per tab, etc.),
 override `pagesKeyParams()` to tell them apart. Loads of different keys don't affect each
-other. The key is also the `statusKey` of the action, so
-`useIsWaiting(LoadComments, { statusKey: postId })` tells if that list is loading:
+other. The key is also the `scopeKey` of the action, so
+`useIsWaiting(LoadComments, { scopeKey: postId })` tells if that list is loading:
 
 ```tsx
 class LoadComments extends LoadPages<State, Comment[], number> {
@@ -202,7 +202,7 @@ class LoadComments extends LoadPages<State, Comment[], number> {
 ```
 
 The key is compared with `Object.is`, except arrays and plain objects, which are compared by
-their contents. Don't override `statusKey` itself: override `pagesKeyParams()`.
+their contents. Don't override `scopeKey` itself: override `pagesKeyParams()`.
 
 ## Previous pages
 
@@ -264,8 +264,6 @@ class LoadTodos extends LoadPages<State, Todo[], number> {
 * To [poll](./control-features#polling) a list, override `createPollingAction()` to return a
   `'refresh'`.
 
-* Don't override `reduce`, `abortDispatch` or `statusKey`. The
+* Don't override `reduce`, `abortDispatch` or `scopeKey`. The
   [Kiss linter](../intro#linter) reports these overrides. Also, if you override `reduce` or
-  `statusKey`, the dispatch throws a `StoreException`.
-
-* Nothing is kept in the store for this feature, so there is nothing to clear on logout.
+  `scopeKey`, the dispatch throws a `StoreException`.

@@ -28,7 +28,7 @@ console.log(statusAfter);
 Use `action.status.isCompleted` to check if an action has completed dispatching, 
 either with or without errors.
 
-- **true**: the action's `after()` function already ran.
+- **true**: the action finished, and its `after()` function already ran.
 
 - **false**: the action is still running, or hasn't been dispatched yet.
 
@@ -44,11 +44,10 @@ Use `action.status.isCompletedOk` to check if an action has completed dispatchin
 
 ## isCompletedFailed
 
-Use `action.status.isCompletedFailed` to check if the action has completed dispatching with errors.
+Use `action.status.isCompletedFailed` to check whether the action finished with an error or an abort exception.
 
-- **true**: the action has completed, and the `after()` function already ran.
-  Either the `before()` or the `reduce()` functions have thrown an error. It indicates that the
-  reducer did **not** complete, and could not have returned a value to change the state.
+- **true**: the action completed with an error in `before()` or `reduce()`, or with an
+  `AbortDispatchException`. In any case, it did not change the state.
 
 - **false**: the action is still running, hasn't been dispatched yet, or completed without errors.
 

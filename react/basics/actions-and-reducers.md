@@ -4,10 +4,9 @@ sidebar_position: 4
 
 # Actions and reducers
 
-In Kiss, an **action** is any class you create that extends `KissAction<State>`.
-
-The `KissAction` is a built-in class provided by Kiss,
-and `State` is the type you defined for your application [state](./store-and-state).
+You can write an **action** as a class or a [function](./function-actions).
+The examples here use classes that extend `KissAction<State>`, where `State` is the
+type of your application's [state](./store-and-state).
 
 For example, this is how you can declare an `Increment` action,
 that could be used in a [counter application](./counter-app-examples):

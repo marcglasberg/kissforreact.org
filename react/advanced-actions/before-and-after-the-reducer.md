@@ -74,10 +74,8 @@ after(): void {
 }
 ```
 
-Note `after()` is akin to a _finally block_,
-since it will always run, even if an error was thrown by `before()` or `reduce()`.
-This is important so that it can undo any side effects that were done in `before()`,
-even if there was an error later in the reducer.
+`after()` runs even if `before()` or `reduce()` throws. You can use it to undo a
+change made in `before()`.
 
 :::info
 

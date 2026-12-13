@@ -684,7 +684,7 @@ api.onUnauthorized(() => store.dispatch(new LogOut()));
 ```
 
 Long-lived things, like the socket itself, go in the store **props**, so that an action can open
-them, another can close them, and `store.dispose()` closes all of them at once. See
+them, another can close them, and `store.shutdown()` closes all of them at once. See
 [Store props](../miscellaneous/store-props).
 
 ## Dependencies
@@ -795,7 +795,7 @@ test('loads the todos', async () => {
 
   expect(store.state.todos).toEqual([todo1, todo2]);
   expect(store.isFailed(LoadTodos)).toBe(false);
-  store.dispose();
+  await store.shutdown();
 });
 ```
 

@@ -2,119 +2,85 @@
 sidebar_position: 10
 ---
 
-# Aborting the dispatch
+# Aborting dispatch or reduce
 
-You may override the action's `abortDispatch()` function to completely prevent
-running the action under certain conditions.
+## `abortDispatch()`
 
-:::warning
+Return `true` from `abortDispatch()` to prevent the action from running.
+Kiss skips `before()`, `reduce()` and `after()`.
 
-This is a complex power feature that you may not need to learn.
-If you do, use it with caution.
-:::
-
-In more detail, if function `abortDispatch()` returns `true`,
-the action will not be dispatched: `before`, `reduce` and `after` will not be called.
-
-# Example
+Suppose you're building a document editor. When a document is read-only,
+the user can still open it, but can't change its title.
 
 ```ts
-class UpdateUserInfo extends Action {
+class RenameDocument extends Action {
+  constructor(readonly title: string) { super(); }
 
-  // If there is no user, the action will not run.
   abortDispatch() {
-    return this.state.user === null;
+    return this.state.isReadOnly;
   }
 
-...
+  reduce() {
+    return this.state.copy({ title: this.title });
+  }
+}
 ```
 
-## Creating a base action
+### Creating a base action
 
-You may modify your [base action](./base-action-with-common-logic) to make it easier
-to add this behavior to multiple actions:
+If several actions edit the document, put the check in a
+[base action](./base-action-with-common-logic).
 
 ```ts
-export abstract class Action extends KissAction<State> {
-
-  allowWhenLoggedOut = false;   
-  
+abstract class EditDocument extends Action {
   abortDispatch() {
-  
-    // The action should abort if it's not allowed to run while 
-    // the user is logged out, and the user is indeed logged out. 
-    let shouldAbort = !this.allowWhenLoggedOut && (this.state.user === null);        
-    
-    if (shouldAbort) {      
-      navigateToHomePage();              
-      return true; // Abort the action.      
-    }        
-    else {           
-      return false; // Don't abort the action.
-    } 
-  }  
+    return this.state.isReadOnly;
+  }
+}
+
+class RenameDocument extends EditDocument {
+  constructor(readonly title: string) { super(); }
+
+  reduce() {
+    return this.state.copy({ title: this.title });
+  }
+}
+
+class ClearDocument extends EditDocument {
+  reduce() {
+    return this.state.copy({ text: '' });
+  }
 }
 ```
 
-Now, only actions with `allowWhenLoggedOut = true` will be able to run
-when the user is logged out.
+Both actions now skip read-only documents. Actions that only display the
+document can still extend `Action` directly.
+
+## `abortReduce()`
+
+Return `true` from `abortReduce(newState)` to discard the reducer's result.
+Kiss keeps the current state and still calls `after()`.
+
+Kiss calls `abortReduce()` only when the reducer proposes a state change.
+It skips this check if `reduce()` throws, returns `null` or returns the same state.
+
+Suppose the editor loads comments for document A. While the request is in
+progress, the user opens document B. When the comments arrive, `abortReduce()`
+can prevent them from appearing on document B.
 
 ```ts
-// This action to log in the user should 
-// be able to run when the user is logged out.
-class LogIn extends Action {
-  allowWhenLoggedOut = true;         
-  async reduce() { ... }
-}
-
-// This action that allows the user to send a message 
-// should NOT be able to run when there is no user.
-class SendMessage extends Action {           
-  async reduce() { ... }
-}
-```
-
-
-# Aborting the reduce
-
-While `abortDispatch()` decides if the action runs at all,
-`abortReduce()` decides, at the very end, if the state returned by the reducer
-should be applied or thrown away.
-
-Kiss calls `abortReduce(newState)` right after `reduce()` finishes,
-and before the new state is applied.
-If it returns `true`, the new state is discarded, as if `reduce()` had returned `null`,
-and the state stays as it was. If it returns `false` (the default), the new state is applied.
-
-Some details:
-
-* `abortReduce()` is only called if the reducer would actually change the state.
-  It's not called if `reduce()` throws an error, returns `null`, or returns the same state.
-
-* The `after()` method still runs, no matter what `abortReduce()` returns.
-
-This is mostly useful for async actions. While the action is waiting,
-for example for a server response, other actions may change the state.
-When the action finally finishes, its result may be out of date.
-
-For example, suppose the user logs out and a different user logs in
-while the profile of the first user is still loading.
-The loaded profile belongs to the wrong person, so we don't want to save it:
-
-```ts
-class LoadUserProfile extends Action {
-
+class LoadComments extends Action {
   async reduce() {
-    let profile = await api.getProfile(this.state.userId);
-    return (state: State) => state.copy({ profile });
+    const comments = await api.getComments(this.initialState.documentId);
+    return (state: State) => state.copy({ comments });
   }
 
-  // If a different user logged in while we were loading, don't save this profile.
   abortReduce(newState: State) {
-    return newState.userId !== this.initialState.userId;
+    return newState.documentId !== this.initialState.documentId;
   }
 }
 ```
 
-Note `this.initialState` is the state when the action was dispatched,
-while `newState` is the state the reducer wants to apply.
+`this.initialState.documentId` identifies the document that was open when the
+action started. If the proposed state has a different document ID, Kiss
+discards the comments.

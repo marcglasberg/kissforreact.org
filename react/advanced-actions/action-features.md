@@ -95,55 +95,6 @@ Some features also have other requirements:
 * Actions with `debounce` or `sequential` are always async,
   so they can't be dispatched with `dispatchSync`.
 
-## Clearing the features on logout
-
-The store keeps some information for these features: the fresh keys, the throttle and
-debounce locks, the `ignoreOld` keys, the polling timers, the sequential queues, the actions
-waiting to retry,
-the `OptimisticSync` and `OptimisticSyncWithPush` keys, and the revisions kept by
-`OptimisticSyncWithPush` and `ServerPush`.
-
-On logout, call `store.clearInternalActionProps()`, so that the actions of the previous user
-stop, and don't affect the next user. For example, without it, loading the data of the new
-user could be aborted because the data of the previous user is still "fresh".
-
-```tsx
-class Logout extends Action {
-  reduce() {
-    this.store.clearInternalActionProps();
-    return State.initialState();
-  }
-}
-```
-
-It does the following:
-
-* Removes the fresh keys and the throttle locks.
-* Makes the debounced actions that are still waiting finish, without running their reducer.
-* Forgets the `ignoreOld` keys. The actions dispatched after it don't make the ones dispatched
-  before it old.
-* Stops all polling.
-* Discards the actions waiting in sequential queues, so they don't run after the logout.
-* Stops the actions that retry (with `retry` or `unlimitedRetryCheckInternet`),
-  so they don't keep retrying for the previous user. They are aborted, so they don't fail,
-  and don't show errors.
-* Releases the `OptimisticSync` and `OptimisticSyncWithPush` keys. An action whose request is
-  in flight stops when the request finishes, without sending follow-up requests.
-* Removes the revisions kept by `OptimisticSyncWithPush` and `ServerPush`. The server
-  revisions you saved in the state are kept, and still used.
-
-Actions that are already running still finish, and may still change the state.
-The `nonReentrant` keys are not cleared directly, since they belong to the actions that are
-running, but stopping a retrying action releases its key.
-
-It's also called when the store is shut down with `store.setShutDown(true)`.
-
-Note it doesn't touch the app's own timers and listeners, kept in the
-[store props](../miscellaneous/store-props). To dispose those on logout, use
-`store.logOut({ disposeProps: true })`. To end the store, when the app finishes or at the end
-of each test, call [`store.dispose()`](../miscellaneous/store-props#disposing-the-store),
-which clears the internal action props and disposes the store props.
-
 <hr></hr>
 
 All features are explained in detail in the following pages:

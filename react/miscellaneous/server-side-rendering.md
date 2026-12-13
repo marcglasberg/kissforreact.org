@@ -71,7 +71,7 @@ Two details:
   for what a persistor can and cannot do in a server-rendered app.
 
 Your `loadInitialState` can use Kiss too. Create a store, dispatch the action that loads the
-data, wait for it, take the state, and dispose the store:
+data, wait for it, take the state, and shut down the store:
 
 ```ts
 // src/server-state.ts
@@ -81,7 +81,7 @@ export async function loadInitialState(): Promise<State> {
     await store.dispatchAndWait(new LoadData());
     return store.state;
   } finally {
-    await store.dispose();
+    await store.shutdown();
   }
 }
 ```
@@ -279,7 +279,7 @@ does nothing useful: the server renders once, and `useStoreEffect` doesn't run t
 In a server-rendered app there are two stores, created in two different files:
 
 - The **loading store**: the store the server code creates for a request, dispatches the
-  loading actions on, renders from, and disposes. It lives in server-only code (the Express
+  loading actions on, renders from, and shuts down. It lives in server-only code (the Express
   handler, `loadInitialState` in a server component, `getServerSideProps`), which never reaches
   the browser.
 - The **app store**: the store the components use, through the hooks. It lives in client code
@@ -316,13 +316,13 @@ example).
 Don't set `server: true` in the app store, not even when Next.js renders the `'use client'`
 provider on the server: that store only renders the state it was given, and the server never
 runs the effects that dispatch. The rule on the server is simple: dispatch the loads, wait for
-them, render, dispose.
+them, render, then shut down the store.
 
 ### One store per request
 
 Never create the store at the top of a module on the server. All the requests the server
 handles would share it, and users would see each other's data. Create the store inside the
-request, and dispose it when the request is done:
+request, and shut it down when the request is done:
 
 ```tsx
 app.get('/', async (req, res) => {
@@ -336,17 +336,14 @@ app.get('/', async (req, res) => {
     );
     res.send(page(html, JSON.stringify(store.state)));
   } finally {
-    await store.dispose();
+    await store.shutdown();
   }
 });
 ```
 
-The store is still disposed, even with `server: true`. The option stops the timers a shared
-action class would start by itself (polling, retry, debounce). `store.dispose()` releases
-what the server code itself started: the [store props](./store-props) (an interval, a
-WebSocket), the pending `dispatchWhen`s and waits like `waitCondition` (they reject), the
-actions still waiting, and the `dependencies` and `configuration`. A disposed store leaves
-nothing behind in the Node process. In the browser, the usual single store is fine.
+Even with `server: true`, call `store.shutdown()` after rendering. Kiss cancels pending
+waits and `dispatchWhen` calls, removes [store props](./store-props) and releases the
+dependencies and configuration.
 
 ### The state travels as JSON
 
@@ -389,7 +386,7 @@ redraw the page. With it, hydration matches, and then the page updates to the ne
 `renderToPipeableStream` (Node) and `renderToReadableStream` (edge runtimes) send the page in
 pieces: first everything outside the `Suspense` boundaries, then each boundary when it's
 ready. The hooks inside the boundaries read `serverState` too, so the complete page hydrates
-without mismatches. Dispose the store when the stream ends (in `onAllReady`, and when the
+without mismatches. Shut down the store when the stream ends (in `onAllReady`, and when the
 connection closes).
 
 In React 18, keep each Suspense boundary next to the components that read the store, not
@@ -468,8 +465,7 @@ kept by the `ClassPersistor` in `localStorage`: after a reload, the filter is re
 server's todos are merged on top of it. The state is made of classes (`State`, `TodoList`,
 `TodoItem`), so it shows what a class-based state needs with SSR: the todos travel as plain
 JSON and are rebuilt into classes by the `mergeServerState` option, and the classes declare
-`static typeName`, because Next.js minifies class names in production and the `ClassPersistor`
-saves the state by class name.
+[a stable `typeName`](./persistor#class-names-and-minification) for `ClassPersistor`.
 
 ## Which state belongs in the store?
 

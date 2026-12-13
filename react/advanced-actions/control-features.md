@@ -257,9 +257,7 @@ class LoadText extends Action {
 it may never finish if it keeps failing. So, be careful when using it. This can't happen in a
 server store (created with `server: true`), where the reducer runs once and is never retried.
 
-To stop the retries, call `store.clearInternalActionProps()` (for example, on logout), or
-shut down the store with `store.setShutDown(true)`. The action is then aborted with an
-`AbortDispatchException`, so it doesn't fail. To stop on a permanent error (a 404, a 401),
+To stop on a permanent error (a 404, a 401),
 override `shouldRetry` (see [Giving up on some errors](#giving-up-on-some-errors)). The action
 then fails with that error.
 
@@ -790,9 +788,6 @@ old, and vice versa.
   async `before` (for example, the one of `checkInternet`) makes an older action reach its
   reducer after a newer one was dispatched.
 
-* Calling `store.clearInternalActionProps()` (or `store.setShutDown(true)`) forgets the keys.
-  The actions dispatched after it don't make the ones dispatched before it old.
-
 ---
 
 ## fresh
@@ -989,9 +984,7 @@ Every action that uses polling must override `createPollingAction()`.
 Otherwise, dispatching it throws a `StoreException`.
 When `poll` is `undefined` (the default), the action doesn't use polling.
 
-To stop all polling at once (for example, on logout), call `stopAllPolling()` from any action.
-Polling also stops when you call `store.clearInternalActionProps()`, or when the store is shut
-down with `store.setShutDown(true)`.
+To stop all polling, call `stopAllPolling()` from any action.
 
 Stopping polling, in any of these ways or with `Poll.stop`, also stops the actions with
 `Poll.start` or `Poll.runNowAndRestart` that were dispatched before, but had not started polling
@@ -1513,8 +1506,3 @@ after the previous one has finished.
   This is usually what you want, as it lets you show a spinner
   as soon as the action is dispatched.
   You can also check `isWaitingInSequentialQueue` on the action itself.
-
-* Calling `store.clearInternalActionProps()` (or `store.setShutDown(true)`) discards the
-  actions waiting in all queues, as if a failed action had discarded them. The actions that
-  are running keep running, but actions dispatched after that start new queues, and don't
-  wait for them.

@@ -94,7 +94,7 @@ actions to finish before rendering.
 
 The server store is created with `server: true`: the actions that poll, retry or debounce on
 the client run once there, and start no timers. After rendering, dispose it with
-`store.dispose()`. See [Server-side rendering](../miscellaneous/server-side-rendering) for the
+`store.shutdown()`. See [Server-side rendering](../miscellaneous/server-side-rendering) for the
 details, Next.js, streaming, and the persistor.
 
 ## Try it out

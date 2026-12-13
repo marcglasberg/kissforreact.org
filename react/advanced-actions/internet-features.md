@@ -103,7 +103,7 @@ so the action still tries. That's safer: a wrong "online" only costs a request t
 wrong "offline" would block a request that could have worked.
 
 The source is started when the signal is first read (for example, by the first action with
-`checkInternet`), and stopped by `store.dispose()`. A server store (created with `server: true`,
+`checkInternet`), and stopped by `store.shutdown()`. A server store (created with `server: true`,
 for [server-side rendering](../miscellaneous/server-side-rendering#the-loading-store)) never
 starts it: there, the app always counts as online.
 
@@ -329,10 +329,6 @@ const store = createStore<State>({
 * If your `before` method throws an error, retries will **not** happen.
 
 * An action that aborts itself by throwing an `AbortDispatchException` is not retried.
-
-* Calling `store.clearInternalActionProps()` (for example, on logout), or shutting down the
-  store with `store.setShutDown(true)`, stops the retries. The action is then aborted with an
-  `AbortDispatchException`, so it doesn't fail.
 
 * It can't be combined with `retry`, `checkInternet` or `nonReentrant`, since it already does
   what they do. It can't be combined with `debounce`, `throttle`, `fresh`, `ignoreOld`,

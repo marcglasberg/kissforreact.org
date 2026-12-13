@@ -62,7 +62,7 @@ this, and they come up in every section below:
 | Side effects              | `onMount`, `jotai-effect`                       | Actions, `useStoreEffect`, store props    |
 | Retry, debounce, fresh    | By hand, or `jotai-tanstack-query`              | Action features                           |
 | Optimistic updates        | By hand                                         | `OptimisticCommand`, `OptimisticSync`     |
-| One value per item        | `atomFamily` (in the `jotai-family` package)    | A field keyed by id, and `statusKey`      |
+| One value per item        | `atomFamily` (in the `jotai-family` package)    | A field keyed by id, and `scopeKey`      |
 | Persistence               | `atomWithStorage`, one atom at a time           | The persistor, for the whole state        |
 | Devtools                  | `jotai-devtools`, with a UI panel               | `actionObserver`, `stateObserver`         |
 | Server-side rendering     | A `Provider` per request, `useHydrateAtoms`     | `StoreProvider` with `serverState`        |
@@ -89,10 +89,10 @@ line, with code.
 | `unwrap(asyncAtom, (prev) => prev)` (keep the old data) | Not needed. The state keeps the old data until the new data arrives.        |
 | `atomWithRefresh`, and calling the refresh function     | Dispatch the action again                                                   |
 | `signal` in an async atom                               | `this.abortSignal`, and `ignoreOld`                                         |
-| `atomFamily` (`jotai-family`)                           | A field keyed by id, and `statusKey`                                        |
+| `atomFamily` (`jotai-family`)                           | A field keyed by id, and `scopeKey`                                        |
 | `onMount` on an atom                                    | `useStoreEffect({ onMount })`                                               |
 | `atomEffect`, `observe` (`jotai-effect`)                | An action that dispatches another, `dispatchWhen`, `stateObserver`          |
-| `atomWithReset`, `RESET`, `useResetAtom`                | `UpdateStateAction`, or `store.logOut()`                                    |
+| `atomWithReset`, `RESET`, `useResetAtom`                | `UpdateStateAction`, or `store.reset()`                                    |
 | `atomWithStorage`                                       | The [persistor](../miscellaneous/persistor)                                 |
 | `createStore()` and `<Provider store={store}>`          | `createStore()` and `<StoreProvider store={store}>`                         |
 | `getDefaultStore()`, `store.get(atom)`, `store.set(...)` | `store.state`, `store.dispatch(action)`                                    |
@@ -481,7 +481,7 @@ todoAtomFamily.remove(id);
 ```
 
 In Kiss, data per item is a field keyed by id, in the state, which goes away when the item does.
-The status of an action per item is a `statusKey`. There is nothing to create, and nothing to
+The status of an action per item is a `scopeKey`. There is nothing to create, and nothing to
 remove:
 
 ```tsx title="Kiss"
@@ -489,11 +489,11 @@ const todo = useSelect((state: State) => state.todos.find((todo) => todo.id === 
 
 class SaveTodo extends Action {
   constructor(readonly todo: Todo) { super(); }
-  get statusKey() { return this.todo.id; }
+  get scopeKey() { return this.todo.id; }
   async reduce() { ... }
 }
 
-const isSaving = useIsWaiting(SaveTodo, { statusKey: todo.id });
+const isSaving = useIsWaiting(SaveTodo, { scopeKey: todo.id });
 ```
 
 See [Status per key](../basics/wait-fail-succeed#status-per-key).
@@ -549,7 +549,7 @@ In Kiss, the same needs have more direct answers:
 
 * **Long-lived things, like timers, sockets and listeners,** go in the store **props**. An action
   creates them and gives them to the store with `setProp`, along with the function that closes
-  them. Another action closes them with `disposeProp`. And `store.dispose()` closes all of them at
+  them. Another action closes them with `disposeProp`. And `store.shutdown()` closes all of them at
   once, at the end of the app, or at the end of each test:
 
   ```tsx title="Kiss"
@@ -655,16 +655,14 @@ const logOutAtom = atom(null, (get, set) => {
 });
 ```
 
-In Kiss, there is one state, so resetting it is one action. And on logout, `store.logOut()` does
-more than reset: it waits for the running actions, deletes the persisted state, and puts the
-initial state back:
+In Kiss, one action restores the initial state for the whole app.
 
 ```tsx title="Kiss"
 store.dispatch(new UpdateStateAction(() => State.initialState));
-
-// On logout.
-await store.logOut({ initialState: State.initialState });
 ```
+
+For [logout](../miscellaneous/reset), use `store.reset()` so requests from the previous
+account can't change the new user's state.
 
 ## Persistence
 
@@ -796,7 +794,7 @@ test('saves the todo', async () => {
 
 In Kiss, each test creates its own store, with any initial state and fake dependencies. Then it
 dispatches the action, waits for it, and checks the state. There is no module to mock, and when
-the test ends, `store.dispose()` closes every prop, so nothing leaks into the next test:
+the test ends, `store.shutdown()` closes every prop, so nothing leaks into the next test:
 
 ```tsx title="Kiss"
 test('saves the todo', async () => {
@@ -809,7 +807,7 @@ test('saves the todo', async () => {
 
   expect(store.state.todos).toEqual([{ ...todo1, done: true }]);
   expect(store.isFailed(SaveTodo)).toBe(false);
-  store.dispose();
+  await store.shutdown();
 });
 ```
 
@@ -835,7 +833,7 @@ the library decided nothing about it:
   and the store resets, persists, and logs it as a whole.
 * **Nothing has a home.** Timers live in `onMount`, effects live in atoms that must be mounted,
   and the API is imported. In Kiss, they go in the store props, the actions, and the
-  dependencies, and `store.dispose()` closes all of it.
+  dependencies, and `store.shutdown()` closes all of it.
 
 ## When an AI agent writes the code
 

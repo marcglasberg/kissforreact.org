@@ -52,6 +52,10 @@ To use it, you must provide:
 * `deleteSerialized`: a function that deletes the serialized state.
 * `classesToSerialize`: an array of all the _custom_ classes that are part of your state.
 
+Add a [stable name](../miscellaneous/persistor#class-names-and-minification) to
+each of `State`, `TodoList` and `TodoItem`. For example, add
+`static readonly typeName = 'TodoItem';` inside `TodoItem`.
+
 In more detail, here's the `ClassPersistor` constructor signature:
 
 ```tsx

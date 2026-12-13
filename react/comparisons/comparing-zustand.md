@@ -100,7 +100,7 @@ each line, with code.
 | `persist.hasHydrated()`, `onRehydrateStorage`                            | `store.ready()`, `useIsStoreReady()`                                        |
 | `devtools` middleware, and `set(..., false, 'name')` to name the change  | `actionObserver`, `stateObserver`. The action class is the name.            |
 | `temporal` (zundo)                                                       | `stateObserver` and `UpdateStateAction`                                     |
-| A `reset()` function that calls `set(initialState)`                      | `UpdateStateAction`, or `store.logOut()`                                    |
+| A `reset()` function that calls `set(initialState)`                      | `UpdateStateAction`, or `store.reset()`                                    |
 | `createStore` from `zustand/vanilla`, a context, and `useStore(store, selector)` | `StoreProvider` with `serverState`, and `StoreSlice`                 |
 | Mocking `zustand` to reset the stores between tests                      | A new store in each test                                                    |
 | Retry, debounce, throttle, fresh, non-reentrant (not in Zustand)         | `retry`, `debounce`, `throttle`, `fresh`, `nonReentrant`                    |
@@ -413,8 +413,8 @@ class LoadTodos extends Action {
 }
 ```
 
-If the status must be per item, as in "is user 42 loading?", give the action a `statusKey`,
-and pass the same key to the hooks: `useIsWaiting(LoadUser, { statusKey: userId })`. See
+If the status must be per item, as in "is user 42 loading?", give the action a `scopeKey`,
+and pass the same key to the hooks: `useIsWaiting(LoadUser, { scopeKey: userId })`. See
 [Status per key](../basics/wait-fail-succeed#status-per-key).
 
 ## One state, or many stores
@@ -615,7 +615,7 @@ In Kiss, the same needs have more direct answers:
 
 Long-lived things, like timers, sockets and listeners, go in the store **props**. An action
 creates them and gives them to the store with `setProp`, along with the function that closes
-them. Another action closes them with `disposeProp`. And `store.dispose()` closes all of them
+them. Another action closes them with `disposeProp`. And `store.shutdown()` closes all of them
 at once, at the end of the app, or at the end of each test:
 
 ```tsx title="Kiss"
@@ -942,16 +942,14 @@ useUserStore.getState().reset();
 useSettingsStore.getState().reset();
 ```
 
-In Kiss, there is one state, so resetting it is one action. And on logout, `store.logOut()`
-does more than reset: it waits for the running actions, deletes the persisted state, and
-puts the initial state back:
+In Kiss, one action restores the initial state for the whole app.
 
 ```tsx title="Kiss"
 store.dispatch(new UpdateStateAction(() => State.initialState));
-
-// On logout.
-await store.logOut({ initialState: State.initialState });
 ```
+
+For [logout](../miscellaneous/reset), use `store.reset()` so requests from the previous
+account can't change the new user's state.
 
 ## Server-side rendering
 
@@ -1055,7 +1053,7 @@ test('loads the todos', async () => {
 
 In Kiss, each test creates its own store, with any initial state and fake dependencies. Then
 it dispatches the action, waits for it, and checks the state. There is no singleton to reset
-and no module to mock. When the test ends, `store.dispose()` closes every prop, so nothing
+and no module to mock. When the test ends, `store.shutdown()` closes every prop, so nothing
 leaks into the next test:
 
 ```tsx title="Kiss"
@@ -1069,7 +1067,7 @@ test('loads the todos', async () => {
 
   expect(store.state.todos).toEqual([todo1, todo2]);
   expect(store.isWaiting(LoadTodos)).toBe(false);
-  store.dispose();
+  await store.shutdown();
 });
 ```
 
@@ -1091,7 +1089,7 @@ because the library decided nothing, so every file decides for itself:
   Kiss, the `State` class does.
 * **Nothing has a home.** Timers, listeners, dependencies, and side effects go wherever they
   fit. In Kiss, they go in the store props, the dependencies, and the actions, and
-  `store.dispose()` closes all of it.
+  `store.shutdown()` closes all of it.
 
 ## When an AI agent writes the code
 

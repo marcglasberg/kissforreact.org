@@ -80,7 +80,7 @@ line, with code.
 | Signals                                                        | Kiss                                                                          |
 |----------------------------------------------------------------|-------------------------------------------------------------------------------|
 | `signal(initialValue)` in a module                             | A readonly field of the `State` class                                         |
-| A `createAppState()` factory, passed down with a context       | `createStore`, and `StoreProvider`                                            |
+| A `createState()` factory, passed down with a context          | `createStore`, and `StoreProvider`                                            |
 | `todos.value = [...todos.value, todo]`                         | An action whose `reduce()` returns `this.state.copy({ todos: ... })`          |
 | A function that assigns to signals, like `addTodo(todo)`       | An action class, like `AddTodo`                                               |
 | `createModel`, and its methods                                 | State classes with methods, and actions that call them                        |
@@ -116,21 +116,21 @@ on the server. So the Preact documentation suggests a factory that creates the s
 down with a React context:
 
 ```tsx title="Signals"
-function createAppState() {
+function createState() {
   const todos = signal<Todo[]>([]);
   const user = signal<User | null>(null);
   return { todos, user };
 }
 
-type AppState = ReturnType<typeof createAppState>;
-const AppStateContext = createContext<AppState | null>(null);
+type State = ReturnType<typeof createState>;
+const StateContext = createContext<State | null>(null);
 
 function Root() {
-  const [state] = useState(createAppState);
+  const [state] = useState(createState);
   return (
-    <AppStateContext.Provider value={state}>
+    <StateContext.Provider value={state}>
       <App />
-    </AppStateContext.Provider>
+    </StateContext.Provider>
   );
 }
 ```
@@ -499,7 +499,7 @@ In Kiss, the same needs have more direct answers, and none of them is a tracked 
 
 Long-lived things, like connections, listeners and timers, go in the store **props**. An action
 creates them and gives them to the store with `setProp`, along with the function that closes
-them. Another action closes them with `disposeProp`. And `store.dispose()` closes all of them at
+them. Another action closes them with `disposeProp`. And `store.shutdown()` closes all of them at
 once, at the end of the app, or at the end of each test:
 
 ```tsx title="Kiss"
@@ -674,7 +674,7 @@ A log line like `Finished AddTodo` tells you what happened. See
 ## Server-side rendering
 
 Module-level signals are shared by every request on the server, so one user's data can leak into
-another user's page. To render on the server, you need the `createAppState()` factory from
+another user's page. To render on the server, you need the `createState()` factory from
 [Creating the state](#creating-the-state), one per request, passed down with your own context.
 On the server, the components don't subscribe to signals, since they render once.
 
@@ -722,7 +722,7 @@ test('loads the todos', async () => {
 
 In Kiss, each test creates its own store, with any initial state and fake dependencies. Then it
 dispatches the action, waits for it, and checks the state. There is nothing to reset and no
-module to mock. When the test ends, `store.dispose()` closes every prop, so nothing leaks into
+module to mock. When the test ends, `store.shutdown()` closes every prop, so nothing leaks into
 the next test:
 
 ```tsx title="Kiss"
@@ -736,7 +736,7 @@ test('loads the todos', async () => {
 
   expect(store.state.todos).toEqual([todo1, todo2]);
   expect(store.isWaiting(LoadTodos)).toBe(false);
-  store.dispose();
+  await store.shutdown();
 });
 ```
 

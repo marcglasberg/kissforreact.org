@@ -205,7 +205,7 @@ They complement each other.
 Dropping the store does **not** close the resources the dependencies hold (an open socket, a
 timer, a database connection). For that, give your dependencies (or your configuration) a
 `dispose()` method, or a `[Symbol.dispose]()` or `[Symbol.asyncDispose]()` method, and call
-[`store.dispose()`](./store-props#disposing-the-store) when the app finishes, or at the end
+[`store.shutdown()`](./store-props#shutting-down-the-store) when the app finishes, or at the end
 of each test:
 
 ```ts
@@ -217,16 +217,16 @@ class DependenciesTesting implements Dependencies {
   async dispose() { await this.db.close(); }
 }
 
-afterEach(() => store.dispose());
+afterEach(() => store.shutdown());
 ```
 
-`store.dispose()` disposes the [store props](./store-props) first, then the dependencies, then
+`store.shutdown()` disposes the [store props](./store-props) first, then the dependencies, then
 the configuration, and waits for the async disposals. A disposal that fails is given to the
 `errorObserver` (with a `null` action), or logged, and the others are still done. The
 dependencies and the configuration can still be read after that.
 
-Note that `store.logOut()` keeps the environment, the dependencies and the configuration, since
-they belong to the app, and not to the user.
+Kiss keeps dependencies when you [switch accounts](./reset). For a resource that
+belongs to one user, such as a listener for their messages, use [store props](./store-props).
 
 > _The dependency injection idea was contributed to AsyncRedux (Kiss's Flutter sibling) by
 > <a href="https://github.com/craigomac">Craig McMahon</a>._
