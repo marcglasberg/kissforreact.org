@@ -105,7 +105,7 @@ line, with code.
 | `spawn` (one actor per item)                                    | `scopeKey`                                                                   |
 | `sendTo`, `system.get(systemId)`                                | Not needed. Actions read the whole state, and dispatch other actions.         |
 | `emit`, and `actorRef.on(...)` in a component                   | `Evt` in the state, and `useEvent`                                            |
-| `machine.provide({ actors, actions })`                          | `dependencies` in `createStore`, and `store.mocks` in tests                   |
+| `machine.provide({ actors, actions })`                          | `deps` in `createStore`, and `store.mocks` in tests                   |
 | `getPersistedSnapshot()`, and the `snapshot` option             | The [persistor](../miscellaneous/persistor)                                   |
 | `inspect`, the Stately inspector                                | `actionObserver`, `stateObserver`                                             |
 | `createActor(machine).start()` and `waitFor` in tests           | `new Store(...)`, `dispatchAndWait`, `waitCondition`                          |
@@ -901,18 +901,18 @@ const testMachine = todoMachine.provide({
 });
 ```
 
-Kiss does much the same, at the level of the store. You give the dependencies to the store, and
-a base action class gives you typed access to them. Every action extends that base class:
+In Kiss, the store supplies the services. A base action lets several classes share the
+same dependency type. You can also specify the type on an individual `KissAction`
+subclass or use `configureActions` for function actions. See
+[all three approaches](../miscellaneous/dependency-injection#accessing-them-in-actions).
 
 ```tsx title="Kiss"
-const store = createStore<State>({
+const store = createStore<State, Dependencies>({
   initialState: State.initialState,
-  dependencies: () => ({ api: new Api() }),
+  deps: () => ({ api: new Api() }),
 });
 
-abstract class Action extends KissAction<State> {
-  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
-}
+abstract class Action extends KissAction<State, Dependencies> {}
 ```
 
 In a test, give the store fake dependencies instead. To replace a whole action, use
@@ -1011,7 +1011,7 @@ about the names of states:
 test('loads the todos', async () => {
   const store = new Store<State>({
     initialState: State.initialState,
-    dependencies: () => ({ api: new FakeApi([todo1, todo2]) }),
+    deps: () => ({ api: new FakeApi([todo1, todo2]) }),
   });
 
   await store.dispatchAndWait(new LoadTodos());

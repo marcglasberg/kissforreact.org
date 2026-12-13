@@ -135,16 +135,13 @@ extend `Action` instead of `KissAction<State>`.
 
 ## Typed getters for the dependencies
 
-The base action is also where you declare typed getters for the store's
-[environment, dependencies and configuration](../miscellaneous/dependency-injection), which
-are typed `unknown` in the store:
+Specify the types once on your base action. Every subclass can then use
+`this.deps`, `this.env` and `this.config` without declaring getters or casting values.
 
 ```ts
-abstract class Action extends KissAction<State> {
-  get env(): Environment { return this.store.environment as Environment; }
-  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
-  get config(): Config { return this.store.configuration as Config; }
-}
+abstract class Action extends KissAction<State, Dependencies, Environment, Config> {}
 ```
 
-Then, your actions can write `this.deps.api.loadUser(id)`, without casts.
+For a single class, you can specify the types directly on `KissAction`.
+For function actions, pass the same types to `configureActions`.
+See [examples of all three approaches](../miscellaneous/dependency-injection#accessing-them-in-actions).

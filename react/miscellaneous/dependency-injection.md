@@ -14,10 +14,10 @@ and die with the store. This is especially useful in tests, as
 
 The store takes three separate parameters for this:
 
-* **`environment`** — Says if the app is running in production, staging, development,
+* **`env`** — Says if the app is running in production, staging, development,
   testing, etc.
-* **`dependencies`** — A container for the injected services, repositories, API clients, etc.
-* **`configuration`** — Feature flags and other configuration values.
+* **`deps`** — A factory that creates services such as repositories and API clients.
+* **`config`** — A factory that creates the feature flags and other settings.
 
 All three are meant to be immutable, and not to change while the app runs.
 
@@ -36,9 +36,9 @@ enum Environment {
 Pass it to the store:
 
 ```ts
-const store = createStore<State>({
+const store = createStore<State, unknown, Environment>({
   initialState: State.initialState,
-  environment: Environment.production, // Here!
+  env: Environment.production, // Here!
 });
 ```
 
@@ -52,8 +52,8 @@ interface Dependencies {
   loadUser(id: number): Promise<User>;
 }
 
-function createDependencies(store: Store<State>): Dependencies {
-  switch (store.environment as Environment) {
+function createDependencies(store: Store<State, unknown, Environment>): Dependencies {
+  switch (store.env) {
     case Environment.production: return new DependenciesProduction();
     case Environment.staging: return new DependenciesStaging();
     default: return new DependenciesTesting();
@@ -64,10 +64,10 @@ function createDependencies(store: Store<State>): Dependencies {
 Pass the factory to the store:
 
 ```ts
-const store = createStore<State>({
+const store = createStore<State, Dependencies, Environment>({
   initialState: State.initialState,
-  environment: Environment.production,
-  dependencies: (store) => createDependencies(store), // Here!
+  env: Environment.production,
+  deps: createDependencies, // Here!
 });
 ```
 
@@ -88,87 +88,123 @@ Just like the dependencies, the configuration is created by a factory function t
 store:
 
 ```ts
-const store = createStore<State>({
+const store = createStore<State, Dependencies, Environment, Config>({
   initialState: State.initialState,
-  environment: Environment.production,
-  dependencies: (store) => createDependencies(store),
-  configuration: (store) => new Config(), // Here!
+  env: Environment.production,
+  deps: createDependencies,
+  config: (store) => new Config(), // Here!
 });
 ```
 
 Note the configuration is created **before** the dependencies, so that the dependencies
-factory may read `store.configuration`.
+factory may read `store.config`.
 
 ## Accessing them in actions
 
-`store.environment`, `store.dependencies` and `store.configuration` are all typed `unknown`.
-For typed access, declare the getters below in your
-[base action class](../advanced-actions/base-action-with-common-logic), and then extend that
-class in all your actions:
+The type arguments for `Store` and `KissAction` follow the same order.
+After `State` come `Dependencies`, `Environment` and `Config`. Each omitted type
+defaults to `unknown`. For example, use `KissAction<State, unknown, Environment>`
+when you only need to type `this.env`.
+
+Actions read the services through `this.deps`, the environment through `this.env`
+and the settings through `this.config`. You can specify their types in three ways.
+
+### Share types across class actions
+
+When several actions use the same services, declare the types once in a
+[base action](../advanced-actions/base-action-with-common-logic).
+Each subclass inherits the types.
 
 ```ts
-abstract class Action extends KissAction<State> {
-  get env(): Environment { return this.store.environment as Environment; }
-  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
-  get config(): Config { return this.store.configuration as Config; }
-}
-```
+abstract class Action extends KissAction<State, Dependencies, Environment, Config> {}
 
-You can then use them in your reducers:
-
-```ts
 class LoadUser extends Action {
   constructor(readonly id: number) { super(); }
 
   async reduce() {
-    if (this.config.isABTestingOn) ...
-    const user = await this.deps.loadUser(this.id); // Here!
+    const user = await this.deps.loadUser(this.id);
     return (state: State) => state.copy({ user });
   }
 }
 ```
 
-The lint rule `dependencies-cast-in-action` reports a cast of `this.store.dependencies` (or of
-the environment, or the configuration) in an action, and tells you to use the getters of the
-base action instead.
+### Type an individual class action
+
+If only one action needs the service, you can specify the type directly on that class.
+
+```ts
+class LoadUser extends KissAction<State, Dependencies> {
+  constructor(readonly id: number) { super(); }
+
+  async reduce() {
+    const user = await this.deps.loadUser(this.id);
+    return (state: State) => state.copy({ user });
+  }
+}
+```
+
+### Share types across function actions
+
+For [function actions](../basics/function-actions), call `configureActions` once.
+It returns a `createAction` function. Every action you create with that function
+gets the same types.
+
+```ts
+import { configureActions, type AsyncReducer } from 'kiss-for-react';
+
+const createAction = configureActions<State, Dependencies, Environment, Config>();
+
+const LoadUser = (id: number) => createAction({
+  type: LoadUser,
+  async reduce(): AsyncReducer<State> {
+    const user = await this.deps.loadUser(id);
+    return state => state.copy({ user });
+  },
+});
+```
+
+The `dependencies-cast-in-action` lint rule warns when an action casts `store.deps`,
+`store.env` or `store.config`. The warning suggests where to specify the types for
+the kind of action you are writing.
 
 ## Accessing them in components
 
 Components should usually not be aware of the dependencies, but they may need the environment
 and the configuration, for example to show a debug banner, or to hide a feature behind a flag.
-Use the `useEnvironment` and `useConfiguration` hooks, giving them the type:
+Use the `useEnv` and `useConfig` hooks, giving them the type:
 
 ```tsx
 function AdminMenu() {
-  const env = useEnvironment<Environment>();
-  const config = useConfiguration<Config>();
+  const env = useEnv<Environment>();
+  const config = useConfig<Config>();
 
   if (!config.showAdminConsole) return null;
   return <AdminConsole debug={env !== Environment.production} />; // Here!
 }
 ```
 
-Note that reading the environment or the configuration never re-renders the component, since
-they are not supposed to change.
+If a component needs a service, use `useDeps<Dependencies>()`. These three hooks
+read values that stay the same for the lifetime of the store. They do not subscribe
+the component to state changes.
 
 ## The errorObserver
 
-The `errorObserver` gets the store, so it can read `store.environment`. For example, to send
+The `errorObserver` gets the store, so it can read `store.env`. For example, to send
 the errors to a monitoring service only in production:
 
 ```ts
-const store = createStore<State>({
+const store = createStore<State, unknown, Environment>({
   initialState: State.initialState,
-  environment: Environment.production,
+  env: Environment.production,
   errorObserver: ({ error, store }) => {
-    if (store.environment === Environment.production) monitoring.send(error);
+    if (store.env === Environment.production) monitoring.send(error);
     return error;
   },
 });
 ```
 
 The opt-in lint rule `error-observer-without-environment` reports a store created with an
-`errorObserver`, but no `environment`.
+`errorObserver`, but no `env`.
 
 ## Why inject into the store?
 
@@ -184,18 +220,17 @@ With store injection, you provide the environment, the dependencies and the conf
 **parameters when you create the store in the test**:
 
 ```ts
-const store = createStore<State>({
+const store = createStore<State, Dependencies, Environment, Config>({
   initialState: State.initialState,
-  environment: Environment.testing,
-  dependencies: (store) => new DependenciesTesting(),
-  configuration: (store) => new Config(true),
+  env: Environment.testing,
+  deps: (store) => new DependenciesTesting(),
+  config: (store) => new Config(true),
 });
 ```
 
 There is no global to set up or reset. When the test drops the store, its dependencies go with
-it, and the next test can't see them anymore. Two stores can also live side by side with
-different dependencies: tests running concurrently with `test.concurrent`, or one store per
-request in server-side rendering, where module singletons would leak between requests.
+it, and the next test can't see them anymore. Two stores can use different dependencies at the same time. For example, each test
+run with `test.concurrent` or each server-side rendering request can have its own store.
 
 Note that `store.mocks` mocks **actions**, while the injected dependencies mock **services**.
 They complement each other.

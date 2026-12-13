@@ -572,15 +572,13 @@ rollback is done right even when other changes happened in between:
 
 ```tsx title="Kiss"
 class AddTodo extends OptimisticCommand<State, readonly Todo[]> {
-  constructor(readonly todo: Todo) { super(); }
-
-  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
+  constructor(readonly todo: Todo, readonly api: Api) { super(); }
 
   optimisticValue() { return [...this.state.todos, this.todo]; }
   getValueFromState(state: State) { return state.todos; }
   applyValueToState(state: State, todos: readonly Todo[]) { return state.copy({ todos }); }
-  sendCommandToServer() { return this.deps.api.addTodo(this.todo); }
-  reloadFromServer() { return this.deps.api.loadTodos(); }
+  sendCommandToServer() { return this.api.addTodo(this.todo); }
+  reloadFromServer() { return this.api.loadTodos(); }
 }
 ```
 
@@ -619,18 +617,18 @@ In Effector, an effect calls its API directly. To use a fake API in a test, you 
 new handlers for the effects, with `fork({ handlers })`, shown in [Testing](#testing). That
 works well, but it replaces the whole effect, not only the API it calls.
 
-In Kiss, you give the dependencies to the store, and a base action class gives you typed access
-to them. Every action extends that base class:
+In Kiss, the store supplies the services. A base action lets several classes share the
+same dependency type. You can also specify the type on an individual `KissAction`
+subclass or use `configureActions` for function actions. See
+[all three approaches](../miscellaneous/dependency-injection#accessing-them-in-actions).
 
 ```tsx title="Kiss"
-const store = createStore<State>({
+const store = createStore<State, Dependencies>({
   initialState: State.initialState,
-  dependencies: () => ({ api: new Api() }),
+  deps: () => ({ api: new Api() }),
 });
 
-abstract class Action extends KissAction<State> {
-  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
-}
+abstract class Action extends KissAction<State, Dependencies> {}
 ```
 
 In a test, give the store fake dependencies instead, and the real action runs against the fake
@@ -752,7 +750,7 @@ dependencies. Then it dispatches the action, waits for it, and checks the state:
 test('loads the todos', async () => {
   const store = new Store<State>({
     initialState: State.initialState.copy({ user }),
-    dependencies: () => ({ api: new FakeApi([todo1, todo2]) }),
+    deps: () => ({ api: new FakeApi([todo1, todo2]) }),
   });
 
   await store.dispatchAndWait(new LoadTodos());

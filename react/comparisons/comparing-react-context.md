@@ -99,7 +99,7 @@ explain each line, with code.
 | `use(promise)` with `<Suspense>`                                      | `useSuspense(Action)`                                                       |
 | An error boundary around a failed Action                              | `wrapError()` and `UserException`, or `useSuspense`                         |
 | `useMemo` for a derived value                                         | A getter on the state class, or a `Selector` class                          |
-| A context that holds the API client                                   | `dependencies` in `createStore`, read with `this.deps`                      |
+| A context that holds the API client                                   | `deps` in `createStore`, read with `this.deps`                      |
 | `useEffect` that saves to `localStorage`, and a lazy initial state    | The [persistor](../miscellaneous/persistor)                                 |
 | A `dispatch` saved in a module variable, to use outside React         | `store.dispatch(action)`, `store.state`                                     |
 | `renderHook` with the provider as `wrapper`                           | `new Store(...)`, then `dispatchAndWait`                                    |
@@ -560,15 +560,13 @@ sends the command, puts the old value back if it fails, and can reload from the 
 
 ```tsx title="Kiss"
 class AddTodo extends OptimisticCommand<State, readonly Todo[]> {
-  constructor(readonly todo: Todo) { super(); }
-
-  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
+  constructor(readonly todo: Todo, readonly api: Api) { super(); }
 
   optimisticValue() { return [...this.state.todos, this.todo]; }
   getValueFromState(state: State) { return state.todos; }
   applyValueToState(state: State, todos: readonly Todo[]) { return state.copy({ todos }); }
-  sendCommandToServer() { return this.deps.api.addTodo(this.todo); }
-  reloadFromServer() { return this.deps.api.loadTodos(); }
+  sendCommandToServer() { return this.api.addTodo(this.todo); }
+  reloadFromServer() { return this.api.loadTodos(); }
 }
 ```
 
@@ -711,18 +709,18 @@ const ApiContext = createContext<Api>(new Api());
 
 The limit is that only components can read it. A reducer can't, and code outside React can't.
 
-In Kiss, you give the dependencies to the store, and a base action class gives you typed access to
-them. Every action extends that base class:
+In Kiss, the store supplies the services. A base action lets several classes share the
+same dependency type. You can also specify the type on an individual `KissAction`
+subclass or use `configureActions` for function actions. See
+[all three approaches](../miscellaneous/dependency-injection#accessing-them-in-actions).
 
 ```tsx title="Kiss"
-const store = createStore<State>({
+const store = createStore<State, Dependencies>({
   initialState: State.initialState,
-  dependencies: () => ({ api: new Api() }),
+  deps: () => ({ api: new Api() }),
 });
 
-abstract class Action extends KissAction<State> {
-  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
-}
+abstract class Action extends KissAction<State, Dependencies> {}
 ```
 
 In a test, give the store fake dependencies instead. See
@@ -796,7 +794,7 @@ checks the state. No rendering, and no module to mock:
 test('loads the todos', async () => {
   const store = new Store<State>({
     initialState: State.initialState,
-    dependencies: () => ({ api: new FakeApi([todo1, todo2]) }),
+    deps: () => ({ api: new FakeApi([todo1, todo2]) }),
   });
 
   await store.dispatchAndWait(new LoadTodos());

@@ -37,7 +37,7 @@ explain each line, with code.
 | `createAsyncThunk`                                            | An action with `async reduce()`                                         |
 | `extraReducers` for `pending`, `fulfilled`, `rejected`        | Not needed. The reducer returns the new state. Errors are thrown.       |
 | `status: 'loading'` and `error` fields in the state           | `useIsWaiting(Action)`, `useIsFailed(Action)`, `useExceptionFor(Action)` |
-| Thunk `extraArgument`                                         | `dependencies` in `createStore`, read with `this.deps` in the action    |
+| Thunk `extraArgument`                                         | `deps` in `createStore`, read with `this.deps` in the action    |
 | `useSelector`                                                 | `useSelect` (also written `useSelector`), `useObject`, `useAllState`    |
 | `useDispatch`                                                 | `useDispatch`                                                           |
 | Logger middleware, devtools                                   | `actionObserver` and `stateObserver` in `createStore`                   |
@@ -78,7 +78,7 @@ dependencies and a logger, are plain options:
 ```ts title="Kiss"
 const store = createStore<State>({
   initialState: State.initialState,
-  dependencies: () => api,                    // Optional. See "Dependencies" below.
+  deps: () => api,                    // Optional. See "Dependencies" below.
   actionObserver: (action) => log(action),    // Optional. See "Logging" below.
 });
 ```
@@ -332,18 +332,18 @@ const fetchUser = createAsyncThunk('user/fetchUser', async (userId: string, { ex
 });
 ```
 
-With Kiss, you give the dependencies to the store, and a base action class gives you typed
-access to them. Every action extends that base class:
+In Kiss, the store supplies the services. A base action lets several classes share the
+same dependency type. You can also specify the type on an individual `KissAction`
+subclass or use `configureActions` for function actions. See
+[all three approaches](../miscellaneous/dependency-injection#accessing-them-in-actions).
 
 ```ts title="Kiss"
-const store = createStore<State>({
+const store = createStore<State, Dependencies>({
   initialState: State.initialState,
-  dependencies: () => ({ api: new Api() }),
+  deps: () => ({ api: new Api() }),
 });
 
-abstract class Action extends KissAction<State> {
-  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
-}
+abstract class Action extends KissAction<State, Dependencies> {}
 
 class FetchUser extends Action {
   constructor(readonly userId: string) { super(); }
@@ -448,7 +448,7 @@ action, wait for it, and check the state:
 // Start with some IBM stocks.
 const store = new Store<State>({
   initialState: new State({ portfolio: ['IBM'] }),
-  dependencies: () => ({ api: new FakeApi() }),
+  deps: () => ({ api: new FakeApi() }),
 });
 
 // Buy Tesla stocks.

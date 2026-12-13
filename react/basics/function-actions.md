@@ -74,6 +74,18 @@ const Decrement = () => createAction({
 });
 ```
 
+## Share service types across function actions
+
+Pass the types of your services, environment and settings to `configureActions` once.
+
+```ts
+const createAction = configureActions<State, Dependencies, Environment, Config>();
+```
+
+Actions created with this function can read `this.deps`, `this.env` and `this.config`.
+Class actions can declare the same types on a base action or on an individual class.
+See [examples of all three approaches](../miscellaneous/dependency-injection#accessing-them-in-actions).
+
 ## Write an async action
 
 Suppose you want to wait one second before adding to the counter. The user

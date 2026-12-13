@@ -810,7 +810,7 @@ the test ends, `store.shutdown()` closes every prop, so nothing leaks into the n
 test('saves the todo', async () => {
   const store = new Store<State>({
     initialState: State.initialState.copy({ todos: [todo1] }),
-    dependencies: () => ({ api: new FakeApi() }),
+    deps: () => ({ api: new FakeApi() }),
   });
 
   await store.dispatchAndWait(new SaveTodo({ ...todo1, done: true }));

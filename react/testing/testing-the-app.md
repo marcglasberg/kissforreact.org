@@ -81,10 +81,10 @@ Then your test checks if the recorded information is as expected.
 
    ```ts
    [] as Array<{
-     action: KissAction<St>,
+     action: KissAction<State>,
      ini: boolean,
-     prevState: St,
-     newState: St,
+     prevState: State,
+     newState: State,
      error: any,
      dispatchCount: number
    }>

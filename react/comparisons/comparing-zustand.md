@@ -94,7 +94,7 @@ each line, with code.
 | `subscribeWithSelector`, `subscribe(selector, listener)`                 | `dispatchWhen`, `waitCondition`, or an action that dispatches another       |
 | Many stores (`useUserStore`, `useTodoStore`, ...)                        | One `State` class. Its fields are your "stores".                            |
 | The slices pattern (`StateCreator`, spread into one store)               | One `State` class, and base actions if you want [slices](../miscellaneous/slices) |
-| An `api` module imported by the store                                    | `dependencies` in `createStore`, read with `this.deps`                      |
+| An `api` module imported by the store                                    | `deps` in `createStore`, read with `this.deps`                      |
 | `immer` middleware                                                       | Not needed. `copy()` returns a new state.                                   |
 | `persist` middleware                                                     | The [persistor](../miscellaneous/persistor)                                 |
 | `persist.hasHydrated()`, `onRehydrateStorage`                            | `store.ready()`, `useIsStoreReady()`                                        |
@@ -716,18 +716,18 @@ const useTodoStore = create<TodoStore>()((set) => ({
 vi.mock('./api');
 ```
 
-In Kiss, you give the dependencies to the store, and a base action class gives you typed
-access to them. Every action extends that base class:
+In Kiss, the store supplies the services. A base action lets several classes share the
+same dependency type. You can also specify the type on an individual `KissAction`
+subclass or use `configureActions` for function actions. See
+[all three approaches](../miscellaneous/dependency-injection#accessing-them-in-actions).
 
 ```tsx title="Kiss"
-const store = createStore<State>({
+const store = createStore<State, Dependencies>({
   initialState: State.initialState,
-  dependencies: () => ({ api: new Api() }),
+  deps: () => ({ api: new Api() }),
 });
 
-abstract class Action extends KissAction<State> {
-  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
-}
+abstract class Action extends KissAction<State, Dependencies> {}
 
 class LoadTodos extends Action {
   async reduce() {
@@ -894,15 +894,13 @@ the rollback is done right even when other changes happened in between:
 
 ```tsx title="Kiss"
 class AddTodo extends OptimisticCommand<State, readonly Todo[]> {
-  constructor(readonly todo: Todo) { super(); }
-
-  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
+  constructor(readonly todo: Todo, readonly api: Api) { super(); }
 
   optimisticValue() { return [...this.state.todos, this.todo]; }
   getValueFromState(state: State) { return state.todos; }
   applyValueToState(state: State, todos: readonly Todo[]) { return state.copy({ todos }); }
-  sendCommandToServer() { return this.deps.api.addTodo(this.todo); }
-  reloadFromServer() { return this.deps.api.loadTodos(); }
+  sendCommandToServer() { return this.api.addTodo(this.todo); }
+  reloadFromServer() { return this.api.loadTodos(); }
 }
 ```
 
@@ -1079,7 +1077,7 @@ leaks into the next test:
 test('loads the todos', async () => {
   const store = new Store<State>({
     initialState: State.initialState,
-    dependencies: () => ({ api: new FakeApi([todo1, todo2]) }),
+    deps: () => ({ api: new FakeApi([todo1, todo2]) }),
   });
 
   await store.dispatchAndWait(new LoadTodos());

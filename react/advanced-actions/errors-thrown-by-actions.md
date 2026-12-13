@@ -250,8 +250,8 @@ It's called with an object with these fields:
 * `originalError`: The error before the action's `wrapError`.
 * `action`: The action that threw the error, or `null` if the error came from the
   [persistor](../miscellaneous/persistor#persistence-errors).
-* `store`: A reference to the store. Use it to read `store.environment`,
-  `store.configuration` or `store.state` (see
+* `store`: A reference to the store. Use it to read `store.env`,
+  `store.config` or `store.state` (see
   [dependency injection](../miscellaneous/dependency-injection)). IMPORTANT: Don't use the
   store to dispatch any actions, as this may have unpredictable results.
 
@@ -271,19 +271,19 @@ After you log the error, you must return the error to be used:
 
 For example, if you want to disable all errors in _production_, but send them to a monitoring
 service like Sentry; and you want to throw all errors during _development_ and _tests_, pass
-the [`environment`](../miscellaneous/dependency-injection) to the store, and read it from the
+the [`env`](../miscellaneous/dependency-injection) to the store, and read it from the
 `store` in the observer:
 
 ```ts
-const store = createStore<State>({
+const store = createStore<State, unknown, Environment>({
   initialState: new State(),
-  environment: Environment.production, // Here!
+  env: Environment.production, // Here!
   errorObserver: ({ error, action, store }) => {
 
     // In development and tests, we return the error so that it's thrown,
     // and we can see it in the console. We also always return
     // UserExceptions, so that they can be shown to the user.
-    if (store.environment !== Environment.production || (error instanceof UserException)) { 
+    if (store.env !== Environment.production || (error instanceof UserException)) {
       return error;
     }
     // In production, we send the error to the monitoring service,
@@ -297,7 +297,7 @@ const store = createStore<State>({
 ```
 
 The opt-in lint rule `error-observer-without-environment` reminds you to pass the
-`environment` when the store has an `errorObserver`.
+`env` when the store has an `errorObserver`.
 
 Note that if you return `null` for a `UserException`, it will not be shown to the user,
 and the action will not count as failed.

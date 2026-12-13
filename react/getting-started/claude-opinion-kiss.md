@@ -276,19 +276,15 @@ are injected into the store. I reach them from inside actions, in the prescribed
 is no global I need to remember to import, and nothing I need to mock by module name.
 
 ```tsx
-const store = createStore<State>({
+const store = createStore<State, Dependencies, Environment, Config>({
   initialState: State.initialState,
-  environment: Environment.production,
-  configuration: (store) => new Config({ showNewCheckout: true }),
-  dependencies: (store) => new ProductionDependencies(store),
+  env: Environment.production,
+  config: () => new Config({ showNewCheckout: true }),
+  deps: (store) => new ProductionDependencies(store),
 });
 
 // A base action gives typed access to them. All my actions extend it.
-abstract class Action extends KissAction<State> {
-  get deps(): Dependencies { return this.store.dependencies as Dependencies; }
-  get config(): Config { return this.store.configuration as Config; }
-  get env(): Environment { return this.store.environment as Environment; }
-}
+abstract class Action extends KissAction<State, Dependencies, Environment, Config> {}
 ```
 
 Now `this.deps.api` in the actions above is whatever the store was given. In production,
@@ -318,8 +314,9 @@ rendering, no mocking of modules.
 test('loads the orders of the user', async () => {
   const store = new Store<State>({
     initialState: State.initialState,
-    environment: Environment.testing,
-    dependencies: () => new FakeDependencies({ orders: [order1, order2] }),
+    env: Environment.testing,
+    config: () => new Config({ showNewCheckout: true }),
+    deps: () => new FakeDependencies({ orders: [order1, order2] }),
   });
 
   await store.dispatchAndWait(new LoadOrders('user-1'));
