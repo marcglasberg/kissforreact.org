@@ -1,4 +1,15 @@
 /* File: c:\Users\Marcelo\Documents\GitHub\kissforreact.org\src\components\HomepageFeatures\overview-styles.module.css */
+/* Only the homepage counter uses a 70/30 split. */
+@container (width > 650px) {
+  .example [data-view='split'] > :global(.sp-editor) {
+    flex: 7 1 0;
+  }
+
+  .example [data-view='split'] > :global(.sp-preview) {
+    flex: 3 1 0;
+  }
+}
+
 .codeBlockBold {
   font-weight: bold !important;
 }

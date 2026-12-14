@@ -7,8 +7,8 @@
   },
   "customProps": {
     "pagination_previous_link": {
-      "title": "Install and set up",
-      "permalink": "/react/intro"
+      "title": "Architecture",
+      "permalink": "/react/getting-started/architecture"
     }
   }
 }

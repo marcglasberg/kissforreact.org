@@ -109,7 +109,7 @@ explain each line, with code.
 | `onSuccess`, `onError`, `onSettled`                                 | The reducer, `wrapError()`, `after()`                                                        |
 | `onMutate` and rollback (optimistic update)                         | `OptimisticCommand`, `OptimisticSync`, `OptimisticSyncWithPush`                              |
 | Mutation `scope` (one mutation at a time)                           | `sequential`                                                                                 |
-| `useInfiniteQuery`, `fetchNextPage`, `hasNextPage`                  | `LoadPages`, dispatched with `'next'`, and the `Pages` value in the state                    |
+| `useInfiniteQuery`, `fetchNextPage`, `hasNextPage`                  | `LoadPages`, dispatched with `'next'`, and the `PagedList` value in the state                    |
 | `invalidateQueries`                                                 | Not needed: the action that saves reloads what it needs                                      |
 | `setQueryData`                                                      | A sync action                                                                                |
 | `useIsFetching`, `useIsMutating`                                    | `useIsWaiting([LoadUser, LoadPosts])`, or `store.actionsInProgress()`                        |
@@ -711,12 +711,12 @@ function TodoList() {
 ```
 
 In Kiss, extend [LoadPages](../advanced-actions/paged-loading). The same three things go in
-the action, with the same names, and the pages go in the state, in a `Pages` value:
+the action, with the same names, and the pages go in the state, in a `PagedList` value:
 
 ```tsx
 class LoadTodos extends LoadPages<State, Todo[], string | null> {
   getPagesFromState(state: State) { return state.todos; }
-  applyPagesToState(state: State, todos: Pages<Todo[], string | null>) { return state.copy({ todos }); }
+  applyPagesToState(state: State, todos: PagedList<Todo[], string | null>) { return state.copy({ todos }); }
   initialPageParam() { return null; }
   loadPage(cursor: string | null) { return api.todosAfter(cursor, 20, this.abortSignal); }
   nextPageParam(lastPage: Todo[]) { return lastPage.length < 20 ? null : lastPage.at(-1)!.id; }
@@ -743,7 +743,7 @@ This is how each part translates:
 | `getNextPageParam(lastPage, allPages, lastPageParam, allPageParams)` | `nextPageParam(lastPage, allPages, lastPageParam, allPageParams)`                      |
 | `getPreviousPageParam`                                              | `previousPageParam`                                                                    |
 | `maxPages`                                                          | `maxPages`                                                                             |
-| `data.pages`, `data.pageParams`                                     | `pages.pages`, `pages.pageParams` (the `Pages` value, read from the state)             |
+| `data.pages`, `data.pageParams`                                     | `todos.pages`, `todos.pageParams` (the `PagedList` value, read from the state)             |
 | `hasNextPage`, `hasPreviousPage`                                    | `pages.hasNextPage`, `pages.hasPreviousPage`                                           |
 | `fetchNextPage()`, `fetchPreviousPage()`                            | `dispatch(new LoadTodos('next'))`, `dispatch(new LoadTodos('previous'))`               |
 | `refetch()` (all the pages again, from the first)                   | `dispatch(new LoadTodos())`, or `dispatch(new LoadTodos('refresh'))`                   |

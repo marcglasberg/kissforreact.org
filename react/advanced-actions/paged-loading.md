@@ -5,7 +5,7 @@ sidebar_position: 5
 # Paged loading
 
 To load a list page by page (a "load more" button, or an infinite scroll), extend `LoadPages`.
-It keeps the loaded pages in the state, in an immutable `Pages` value, and knows how to load
+It keeps the loaded pages in the state, in an immutable `PagedList` value, and knows how to load
 the next page, the previous page, the first page again, or all the loaded pages again.
 
 Loading a list page by page by hand needs a lot of small decisions: where to keep the pages,
@@ -23,7 +23,7 @@ class LoadTodos extends LoadPages<State, Todo[], string | null> {
 
   // Where the pages are in the state.
   getPagesFromState(state: State) { return state.todos; }
-  applyPagesToState(state: State, todos: Pages<Todo[], string | null>) { return state.copy({ todos }); }
+  applyPagesToState(state: State, todos: PagedList<Todo[], string | null>) { return state.copy({ todos }); }
 
   // The first page has no cursor.
   initialPageParam() { return null; }
@@ -47,17 +47,17 @@ page param (what `loadPage` receives). The page param can be anything:
   each page, make the page an object with it, like `{ items: Todo[], nextCursor: string | null }`,
   and return `lastPage.nextCursor` from `nextPageParam`.
 
-The state keeps the pages in a `Pages` value:
+The state keeps the pages in a `PagedList` value:
 
 ```tsx
 class State {
-  constructor(readonly todos: Pages<Todo[], string | null> = Pages.empty()) {}
+  constructor(readonly todos: PagedList<Todo[], string | null> = PagedList.empty()) {}
   ...
 }
 ```
 
 `getPagesFromState` may also return `null` or `undefined` when nothing was loaded yet, which
-is the same as `Pages.empty()`.
+is the same as `PagedList.empty()`.
 
 ## Which pages to load
 
@@ -98,9 +98,9 @@ class LoadComments extends LoadPages<State, Comment[], number> {
 }
 ```
 
-## The Pages value
+## The PagedList value
 
-The `Pages` value in the state has:
+The `PagedList` value in the state has:
 
 * `pages`: the pages loaded so far, in order. Each page is whatever `loadPage` returned.
 * `pageParams`: the page params used to load each page. `pageParams[i]` loaded `pages[i]`.
@@ -109,7 +109,7 @@ The `Pages` value in the state has:
   `previousPageParam`. Always `false` if the action doesn't implement it.
 * `isEmpty`: `true` if no page was loaded.
 
-It's immutable: each load puts a new `Pages` in the state. To change it yourself (for
+It's immutable: each load puts a new `PagedList` in the state. To change it yourself (for
 example, to remove an item that was deleted), use `copy` with the new `pages` array. Keep
 `pageParams` with one param per page, since a `'refresh'` reloads the pages with them:
 
@@ -126,12 +126,12 @@ class RemoveTodo extends Action {
 }
 ```
 
-If you persist the state with a [ClassPersistor](../miscellaneous/persistor), add `Pages`
+If you persist the state with a [ClassPersistor](../miscellaneous/persistor), add `PagedList`
 to its classes.
 
 ## In the component
 
-The component reads the `Pages` value from the state, and flattens the pages to show the
+The component reads the `PagedList` value from the state, and flattens the pages to show the
 items. `useIsWaiting(LoadTodos)` tells if the list is loading:
 
 ```tsx
@@ -192,7 +192,7 @@ class LoadComments extends LoadPages<State, Comment[], number> {
 
   pagesKeyParams() { return this.postId; }
   getPagesFromState(state: State) { return state.commentsOf(this.postId); }
-  applyPagesToState(state: State, pages: Pages<Comment[], number>) { return state.withComments(this.postId, pages); }
+  applyPagesToState(state: State, pages: PagedList<Comment[], number>) { return state.withComments(this.postId, pages); }
   initialPageParam() { return 1; }
   loadPage(page: number) { return api.comments(this.postId, page); }
   nextPageParam(lastPage: Comment[], allPages: Comment[][], lastPageParam: number) {

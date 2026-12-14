@@ -2,9 +2,6 @@
 sidebar_position: 1
 sidebar_label: Install and set up
 slug: /intro
-pagination_next_link:
-  title: Tutorial
-  permalink: /react/category/tutorial
 ---
 
 import Tabs from '@theme/Tabs';
@@ -22,10 +19,15 @@ Kiss (Keep It Simple State) is a state management package for React, built for A
 
 Two AI coding agents explain, in their own words, what they think of Kiss:
 
-* <img src="/img/claude.svg" alt="Claude" width="20" height="20" style={{verticalAlign: 'middle', marginRight: '0.4rem'}} />[Claude's opinion about Kiss](./claude-opinion-kiss.md)
-* <img src="/img/openai.svg" alt="OpenAI" width="20" height="20" className="invert-in-dark" style={{verticalAlign: 'middle', marginRight: '0.4rem'}} />[Codex's opinion about Kiss](./codex-opinion-kiss.md)
+* <img src="/img/claude.svg" alt="Claude" width="20" height="20" style={{verticalAlign:
+  'middle', marginRight:
+  '0.4rem'}} />[Claude's opinion about Kiss](./claude-opinion-kiss.md)
+* <img src="/img/openai.svg" alt="OpenAI" width="20" height="20" className=
+  "invert-in-dark" style={{verticalAlign: 'middle', marginRight:
+  '0.4rem'}} />[Codex's opinion about Kiss](./codex-opinion-kiss.md)
 
-Created by [Marcelo Glasberg](https://github.com/marcglasberg).
+Created by [Marcelo Glasberg](https://glasberg.dev/)
+([GitHub](https://github.com/marcglasberg), [LinkedIn](https://www.linkedin.com/in/marcglasberg/)).
 
 ## Installation
 
@@ -48,9 +50,8 @@ yarn add kiss-for-react
 
 ## Setting up your AI agent
 
-In an existing Kiss codebase, the code itself teaches the agent how things are done. In a
-new project, two things do that job: the docs, and the linter. Set up both before you ask
-the agent to write code.
+In an existing Kiss project, your agent can learn from the code you already have.
+In a new project, give it the docs, a linter, and an example to follow.
 
 ### 1. Give it the docs {#docs}
 
@@ -60,7 +61,8 @@ All the Kiss documentation is available as a single file, made for AI agents:
 
 Tell your agent to read it. For example:
 
-> *"Read https://kissforreact.org/kiss-state-management-docs.md and help me build a todo app
+> *"Read https://kissforreact.org/kiss-state-management-docs.md and help me build a todo
+> app
 > with Kiss."*
 
 The agent then has the complete API, the tutorial, the examples, and the recommended
@@ -69,13 +71,14 @@ structure, and can give specific and accurate answers instead of generic React.
 ### 2. Install the linter {#linter}
 
 The [eslint-plugin-kiss-for-react](https://www.npmjs.com/package/eslint-plugin-kiss-for-react)
-package is an ESLint plugin for Kiss. It checks for style issues, and also for mistakes that
+package is an ESLint plugin for Kiss. It checks for style issues, and also for mistakes
+that
 compile fine but fail at runtime. It's useful both for people and for AI coding agents.
 
-* Meant primarily for **AI agents**, like **Claude Code** and **Codex**. The agent runs
-  `npx eslint`, reads the errors, and fixes them, without spending tokens on guessing.
-* Shows lint errors as you type in the IDE: VS Code, WebStorm, and any editor with ESLint support
-* Lots of quick fixes (for example, the lightbulb in VS Code, or Alt+Enter in WebStorm)
+* Meant primarily for **AI agents**, like **Claude Code**, **Codex**, and **Gamini**. The
+  agent runs `npx eslint`, reads the errors, and fixes them, without spending tokens on
+  guessing.
+* For you, it shows lint errors and apply quick fixes if you are using an IDE.
 
 To install it, ask your agent:
 
@@ -85,7 +88,20 @@ To install it, ask your agent:
 The [package's page on npm](https://www.npmjs.com/package/eslint-plugin-kiss-for-react)
 explains how to install it yourself, and has the full list of rules.
 
-## Next steps
+### 3. Give it an example codebase {#example}
 
-Next, a short tutorial builds a simple _Todo List_ app with Kiss. It's the kind of code your
-agent writes, so you know what to expect when you review it.
+You can [run the Rick and Morty app](https://rick-and-morty-example.expo.app/) and
+[explore its source code](https://github.com/marcglasberg/rick-and-morty-example)
+to see how a simple Kiss project is organized.
+
+Ask your agent to use it as a reference:
+
+> *"Read the README and explore the code
+> at https://github.com/marcglasberg/rick-and-morty-example.
+> Follow one feature from the UI through the action to the state update, and look at
+> how it's tested. Use that example to organize my app. Adapt the parts that fit
+> and leave out anything my app doesn't need."*
+
+<hr></hr>
+
+Next, let's see how the different parts of a Kiss application work together.

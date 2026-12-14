@@ -14,8 +14,12 @@ npm install kiss-for-react
 ```
 
 [Complete docs](/react/intro)
-· [Kiss package](https://www.npmjs.com/package/kiss-for-react)
-· [ESLint plugin](https://www.npmjs.com/package/eslint-plugin-kiss-for-react)
+· [Architecture](/react/getting-started/architecture)
+· [Kiss package (npm)](https://www.npmjs.com/package/kiss-for-react)
+· [ESLint plugin (npm)](https://www.npmjs.com/package/eslint-plugin-kiss-for-react)
+
+**Example app**: [Rick and Morty on GitHub](https://github.com/marcglasberg/rick-and-morty-example)
+· [Live demo](https://rick-and-morty-example.expo.app/)
 
 ---
 
@@ -322,6 +326,13 @@ Components can also check focus with `useIsFocused()` and connectivity with
 [Learn more](/react/basics/hooks-to-dispatch-actions)
 
 &nbsp;
+
+# Try it yourself
+
+Here's a counter app using what you've seen so far.
+Click **Increment**, then change `+ 1` to `+ 2` in the reducer and click again.
+
+<KissExample name="counter" />
 
 # Actions can do asynchronous work
 
@@ -932,7 +943,7 @@ devices.
 
 To load a list page by page (a "load more" button, or an infinite scroll), extend
 `LoadPages`.
-It keeps the loaded pages in the state, in an immutable `Pages` value, and knows how to
+It keeps the loaded pages in the state, in an immutable `PagedList` value, and knows how to
 load the next page, the previous page, the first page again, or all the loaded pages
 again.
 
@@ -1165,14 +1176,3 @@ errorObserver: ({ error, action }) => {
 ```
 
 [Learn more](/react/advanced-actions/errors-thrown-by-actions#error-observer)
-
-&nbsp;
-
-# More
-
-* Complete docs: [Kiss for React](/react/intro)
-
-* [Kiss GitHub](https://github.com/marcglasberg/kiss-for-react)
-
-* Created by [Marcelo Glasberg](https://glasberg.dev)
-  ([GitHub](https://github.com/marcglasberg), [LinkedIn](https://www.linkedin.com/in/marcglasberg/))

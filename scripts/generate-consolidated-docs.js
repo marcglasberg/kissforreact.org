@@ -16,6 +16,7 @@ const OUTPUT_FILE = path.join(PROJECT_ROOT, 'kiss-state-management-docs.md');
 // Define the order of sections based on the logical flow
 const SECTION_ORDER = [
   { path: 'getting-started/intro.md', title: 'Introduction' },
+  { path: 'getting-started/architecture.md', title: 'Architecture' },
   { path: 'tutorial', title: 'Tutorial', isDirectory: true },
   { path: 'basics', title: 'Basics', isDirectory: true },
   { path: 'advanced-actions', title: 'Advanced Actions', isDirectory: true },
@@ -61,14 +62,21 @@ function readMarkdownFile(filePath, expectedTitle = null) {
 function cleanupContent(content, expectedTitle = null, fileName = null) {
   // Remove Docusaurus-specific imports
   const importPatterns = [
+    /import ArchitectureDiagram from '@site\/static\/img\/architecture\.svg';\s*/g,
     /import\s+\w+\s+from\s+['"]@theme\/\w+['"];?\s*\n?/g,
     /import\s+\{\s*[\w\s,]+\s*\}\s+from\s+['"]@theme\/[\w\/]+['"];?\s*\n?/g,
     /import\s+\w+\s+from\s+['"]@docusaurus\/[\w\/\-]+['"];?\s*\n?/g,
     /import\s+\{\s*[\w\s,]+\s*\}\s+from\s+['"]@docusaurus\/[\w\/\-]+['"];?\s*\n?/g,
   ];
 
-  let cleanedContent = content;
+  let cleanedContent = content.replace(/<section className="architecture-flow">([\s\S]*?)<\/section>/g, '$1').replace(
+    /<ArchitectureDiagram [^>]*\/>/g,
+    '![Architecture diagram](https://kissforreact.org/img/architecture.svg)'
+  );
   
+  // Keep the app and source links below the demo in the Markdown version.
+  cleanedContent = cleanedContent.replace(/<div className="architecture-demo">[\s\S]*?<\/div>/g, '');
+
   // Remove all import statements
   importPatterns.forEach(pattern => {
     cleanedContent = cleanedContent.replace(pattern, '');

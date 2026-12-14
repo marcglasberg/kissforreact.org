@@ -77,3 +77,50 @@ article[class*='docCardListItem'].col {
 .theme-doc-card-icon {
   display: none;
 }
+
+.architecture-flow {
+  container-type: inline-size;
+}
+
+/* Keep the diagram visible only while its numbered steps scroll past. */
+.architecture-flow > svg {
+  position: sticky;
+  top: var(--ifm-navbar-height);
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: min(55.714cqw, 44svh);
+  background: #fff;
+}
+
+[data-theme='dark'] .architecture-flow > svg {
+  background: var(--ifm-background-color);
+}
+
+.architecture-flow > h2 {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + min(55.714cqw, 44svh));
+}
+
+.architecture-demo {
+  --app-scale: 0.75;
+  width: min(100%, 380px);
+  height: min(75svh, 650px);
+  margin: 1.5rem auto 1rem;
+  overflow: hidden;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 1rem;
+}
+
+/* Give the app a larger viewport so it fills the frame after scaling. */
+.architecture-demo > iframe {
+  display: block;
+  width: calc(100% / var(--app-scale));
+  height: calc(100% / var(--app-scale));
+  border: 0;
+  transform: scale(var(--app-scale));
+  transform-origin: top left;
+}
+
+.architecture-demo + p {
+  text-align: center;
+}

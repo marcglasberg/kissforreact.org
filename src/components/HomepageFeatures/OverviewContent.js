@@ -2,10 +2,16 @@ import React from 'react';
 import { MDXProvider } from '@mdx-js/react';
 import MDXContent from './overview-react.mdx';
 import CustomCodeBlock from './CustomCodeBlock';
+import KissExample from '../KissExample';
 import styles from './overview-styles.module.css';
 
 // Custom components for MDX rendering
 const components = {
+  KissExample: (props) => (
+    <div className={styles.example}>
+      <KissExample {...props} />
+    </div>
+  ),
   pre: (props) => <div {...props} />,
   code: (props) => {
     const { children, className, node, ...rest } = props;

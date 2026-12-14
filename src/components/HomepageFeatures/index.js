@@ -1,4 +1,3 @@
-import KissExample from '../KissExample';
 import clsx from 'clsx';
 import Heading from '@theme/Heading';
 import styles from './styles.module.css';
@@ -54,11 +53,6 @@ export function Overview(page) {
         <div className="container">
           <div className={styles.overview}>
             <OverviewContent />
-          </div>
-
-          <div style={{ height: 40 }}></div>
-          <div style={{ maxWidth: 860, margin: "0 auto" }}>
-            <KissExample name="counter" />
           </div>
 
           <div style={{
