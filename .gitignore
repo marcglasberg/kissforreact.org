@@ -1070,3 +1070,5 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 
+# Local documentation reviews
+/RECOMMENDATIONS.md

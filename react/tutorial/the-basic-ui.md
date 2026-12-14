@@ -51,7 +51,7 @@ function AppContent() {
 
 <br></br>
 
-<KissExample name="todo-basic" view="preview" />
+<KissExample name="todo-basic" />
 
 <br></br>
 <br></br>

@@ -288,7 +288,7 @@ As soon as you close the dialog, you'll also see the error text in red, below th
 
 Start typing again in the input field and the error text will disappear.
 
-<KissExample name="todo-errors" view="preview" />
+<KissExample name="todo-errors" />
 
 ## How to disable the dialog
 

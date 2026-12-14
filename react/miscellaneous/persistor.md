@@ -384,7 +384,7 @@ To see the persistence in action,
 try adding some items to the todo list below, and then reload the page.
 You should see those items surviving the reload.
 
-<KissExample name="todo-persistence" view="preview" />
+<KissExample name="todo-persistence" />
 
 ### Class names and minification
 

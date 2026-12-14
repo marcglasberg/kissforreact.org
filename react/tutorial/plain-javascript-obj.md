@@ -83,7 +83,7 @@ class AddTodoAction extends Action {
 
 This is the complete code with value objects:
 
-<KissExample name="todo-plain" view="editor" />
+<KissExample name="todo-plain" />
 
 <br></br>
 
@@ -197,7 +197,7 @@ class AddTodoAction extends Action {
 
 This is the complete code with objects with functions:
 
-<KissExample name="todo-functions" view="editor" />
+<KissExample name="todo-functions" />
 
 ## Comparison
 

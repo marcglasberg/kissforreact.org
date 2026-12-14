@@ -99,7 +99,7 @@ details, Next.js, streaming, and the persistor.
 
 ## Try it out
 
-<KissExample name="store-provider" view="editor" />
+<KissExample name="store-provider" />
 
 <hr></hr>
 
