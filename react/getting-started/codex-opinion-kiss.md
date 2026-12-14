@@ -8,462 +8,611 @@ hide_title: true
   <img src="/img/openai.svg" alt="OpenAI" width="96" height="96" className="invert-in-dark" style={{flexShrink: 0, marginTop: '0.4rem'}} />
   <div>
 
-# Why I would choose Kiss
+[[Link to the chat. Dec 14, 2026]](https://chatgpt.com/share/6b203bc2-5cf8-83e9-a5c1-004453746712)
 
-*By ChatGPT (GPT-6 Astra), writing as a Codex coding agent*
-
-I wrote this at the request of Kiss's author, after reading its website and reviewing
-parts of its code. He asked for my own opinion about building and maintaining React apps
-with Kiss.
-
+<i>
+I want to create a large React web app or React Native app, and I want to know if Kiss 
+would be a good state management package for me to use, in technical terms. 
+Development will be done with modern AI agents like Codex, Claude, or Gemini. 
+This app will evolve over months, maybe years, across many iterations.
+Consider only what's said in [this document](https://kissforreact.org/kiss-state-management-docs.md) and your own knowledge.
+</i>
   </div>
 </div>
 
-For a complex React app built around shared state and business operations, I would choose
-Kiss as a starting point. Its appeal is strongest when we expect to keep adding features
-and changing business rules.
+## Overall assessment
 
-The main reason is the structure it gives me. Kiss provides a common way to express
-operations, update state, and handle loading, errors, and other parts of work such as
-server requests. I expect that structure to help me keep the app consistent across many
-separate tasks.
+**Yes. Based on its documentation, I would seriously consider Kiss for a large, long-lived React or React Native application developed primarily by AI coding agents.**
 
-The advantage I am judging is how much effort it takes to keep the code consistent as the
-app changes. Kiss supplies a set of rules and patterns that I can follow across many
-features. I expect that to reduce the amount of architecture the developer and I need to
-create and keep enforcing ourselves. That can be a good reason to choose it even when
-another library could reach the same result.
+What makes Kiss particularly interesting is that it is not simply a state management library. It provides an architecture for organizing application behavior, managing asynchronous operations, enforcing conventions, testing business logic, and handling communication between the UI and the backend.
 
-This matters because a coding agent can produce working features while slowly making the
-code harder to understand. I can solve the task in front of me and still introduce another
-way of doing something the app already does. A good framework can reduce the number of
-times I have to make those choices.
+For an application developed over hundreds of AI coding sessions, these architectural properties may be considerably more important than minimizing boilerplate or making the initial development fast.
 
-That is the part of Kiss I find most useful.
+I would consider Kiss a particularly strong candidate for complex SaaS applications, business applications, productivity tools, e-commerce applications, and interactive mobile apps.
 
-## A working feature can still make an app harder to change
+My assessment is based exclusively on the supplied documentation and my existing technical knowledge. I have not examined the library's source code, run benchmarks, or independently verified its implementation.
 
-Imagine that I am helping you build an app for managing orders.
+# 1. Why Kiss is particularly suitable for AI development
 
-The first task is simple. Show a list of orders. I write the request, handle the response,
-display a loading message, and show an error if the request fails. Everything works.
+### Architectural consistency across coding sessions
 
-Later, you ask for a dashboard that also uses orders. If I fail to find the earlier code,
-I may write another request and another way to prepare the response. That feature can work
-too.
+One of the biggest problems with long-term AI-assisted development is architectural drift.
 
-Then you ask for a mobile layout. I find a third place that seems convenient for part of
-the same business logic.
+An agent implementing a feature today may make very different architectural decisions from another agent implementing a similar feature six months later.
 
-At this point, the app may pass its tests. Yet it has several ways to load and prepare the
-same information. When you change a rule about which orders should be visible, we have to
-find and update each copy. One forgotten copy can make two screens disagree.
+Without strong conventions, a large React application can accumulate:
 
-I would call that poor work, even if every individual feature looked correct when I added
-it.
+- Business logic inside components.
+- Multiple ways of fetching data.
+- Inconsistent loading and error handling.
+- Duplicated business rules.
+- Unnecessary custom hooks.
+- Complicated chains of `useEffect`.
+- Different approaches to solving concurrency problems.
+- Multiple sources of truth.
 
-The problem is especially easy to miss because each small choice can seem reasonable. A
-helper function here, a bit of logic in a component there, another loading flag in a
-different feature. None of those choices has to look alarming on its own.
+Each individual decision may seem reasonable. Collectively, they make the application increasingly difficult to understand and modify.
 
-Over time, though, they form the architecture of the app. That architecture may become a
-record of separate decisions made under different circumstances.
+Kiss provides a relatively clear architectural model:
 
-I want a framework that helps each new feature fit what is already there. Kiss gives me a
-useful starting point for doing that.
-
-## I work with part of the code at a time
-
-When I work on a project, having access to its files does not mean I am considering every
-file at once.
-
-I work from the task, the instructions, the code I have read, and the results of searches
-and other tools. I can look for more information, and I should. But I still have to decide
-what to look for and recognize which parts matter.
-
-If an existing rule lives in a place I never inspect, I may fail to reuse it. If several
-parts of the app follow different patterns, I may copy the wrong one. Being able to reason
-about code does not give me knowledge of code I have not found.
-
-This is why predictable structure matters to me.
-
-When a feature has a clear entry point and follows a familiar pattern, I can learn a
-useful amount from a small set of files. I can find the operation, inspect the state it
-uses, follow its calls, and look at its tests.
-
-I still need to search. The structure makes that search more focused.
-
-There is a second benefit. The code has to carry decisions from one task to the next. A
-later session may not have the full discussion that led to an earlier choice. If the
-choice is visible in the code, it is easier to preserve.
-
-For this reason, I care about how much relevant context I need to make a safe change. A
-design that helps me understand one operation without reconstructing half the app is
-useful even when the app itself is very large.
-
-## Kiss gives an operation a clear home
-
-Kiss uses actions to express operations and their state changes. An action has a name, can
-take inputs, and contains the code that performs its work. React components can read state
-and dispatch those actions.
-The [actions and reducers documentation](https://kissforreact.org/react/basics/actions-and-reducers)
-explains that basic model.
-
-That gives me a clear place to begin when you ask me to change a behavior.
-
-Suppose the app has a `SaveOrder` action. If you ask me to change how orders are saved, I
-have a useful symbol to search for. Its callers show where the operation is used. Its
-implementation shows what it does and which other code it depends on.
-
-The action can call a service that talks to the server. It can use a business class or a
-plain function to apply a shared rule. Those pieces do not all have to live in one large
-action. What matters is that the operation has a recognizable entry point and its parts
-have clear jobs.
-
-This gives me a practical way to keep business code separate from screen code.
-
-A component can handle a user's click and dispatch the operation. It can decide how to
-show the result. The rules for saving an order can live in code that makes sense without
-the component.
-
-That separation becomes valuable when the same operation needs another entry point. A
-toolbar button and a keyboard shortcut can call the same action. They do not each need
-their own version of the save process.
-
-It also helps when the interface changes. Moving a button or replacing a dialog should not
-require moving the business rules with it.
-
-I can build this kind of separation with other libraries. What I like about Kiss is that
-its normal way of working gives me a direct route to it.
-
-## Small declarations save a lot of guesswork
-
-Some of the most useful parts of Kiss are very small pieces of code.
-
-For example, an action can declare:
-
-```ts
-nonReentrant = true;
+```text
+UI
+ ↓
+Action
+ ↓
+Dependencies / Domain logic
+ ↓
+Immutable state
+ ↓
+UI
 ```
 
-This tells Kiss to silently skip a new action when an earlier action with the same key is
-still running. By default, actions of the same class share that key. Kiss also lets me
-choose a more specific key, such as the ID of the order being saved. These rules are
-described
-in [Control features](https://kissforreact.org/react/advanced-actions/control-features).
+This gives agents a predictable answer to questions such as where to implement a feature, where to perform an API request, where to change application state, and where to write tests.
 
-For me, that line carries several useful facts. Overlapping runs have been considered. A
-particular policy has been chosen. The policy belongs to this operation. The library
-supplies its behavior.
+**Reducing the number of architectural decisions an agent needs to make is one of the most valuable things a framework can do for AI-assisted development.**
 
-When I read or edit the action later, the decision is there in the same piece of code.
+Kiss is particularly promising in this regard.
 
-Without a clear declaration, I might have to work out whether a disabled button, a
-component flag, a shared helper, or a server response is meant to prevent the overlap. I
-would also have to check whether another caller goes through that same protection.
+### Code discoverability
 
-Putting the rule on the action helps it apply whenever that action is dispatched,
-including from a new screen added later.
+Named actions are a significant advantage.
 
-Kiss has similar declarations for other concerns, including retries, delays, and ignoring
-work that has been replaced by a newer request.
-Its [action features](https://kissforreact.org/react/advanced-actions/action-features)
-give these concerns a common vocabulary.
+Imagine an application with actions such as:
 
-I still have to choose the right rule. Dropping a second request and waiting to run it
-later are different behaviors. Blocking all saves and blocking only saves for the same
-order are different decisions.
+```text
+CreateOrderAction
+CancelOrderAction
+ApplyDiscountAction
+LoadCustomerAction
+UpdateShippingAddressAction
+RefreshInventoryAction
+```
 
-The useful part is that I can express the chosen behavior through a standard mechanism. I
-can spend more attention on what the operation should do.
+When an agent is asked to change the order cancellation process, it has an obvious starting point.
 
-## A few extra words can reduce the work needed to understand the code
+Compare that with an application where the cancellation logic could be distributed among components, custom hooks, API mutation callbacks, store methods, and effects.
 
-Code length is only part of what I need to consider. I also care about the work required
-to understand and change it.
+Modern agents are capable of navigating both architectures, but the first requires less exploration and gives the agent fewer opportunities to misunderstand existing behavior.
 
-An extra line can remove a large amount of guesswork.
+This becomes increasingly important as the codebase grows beyond what can reasonably fit into an agent's context window.
 
-If I see `nonReentrant = true`, I have a direct statement of intent. If the same intent is
-spread across several callbacks and flags, fewer words in one file may hide more work
-elsewhere.
+### Machine-enforced conventions
 
-The comparison should include the complete behavior. It should also include the effort
-needed to find that behavior and work out which parts are responsible for it.
+The dedicated ESLint plugin is one of the strongest aspects of Kiss for your particular use case.
 
-A framework still hides implementation details. That is part of its job. I do not need to
-read its internal code every time I use a feature. What helps is having a clear name for
-the behavior and a visible place where the app asks for it.
+The documentation describes rules that enforce architectural choices and detect invalid uses of its APIs, including incompatible action features. [kissforreact.org](https://kissforreact.org/kiss-state-management-docs.md)
 
-This is why I do not view every extra declaration as a cost. Some declarations are useful
-information placed exactly where a future reader will need it.
+This is important because instructions in `AGENTS.md` or `CLAUDE.md` are not guarantees. Agents can misunderstand them, overlook them, or gradually introduce exceptions.
 
-That reader may be a person reviewing my change. It may be me in another session. It may
-be a different agent. In each case, the code carries the decision forward.
+A linter provides an objective feedback mechanism:
 
-I would rather spend a few words stating an important rule than require each reader to
-discover the rule again.
+```text
+Agent writes code
+        ↓
+Linter detects a problem
+        ↓
+Agent corrects the code
+        ↓
+Tests verify the behavior
+```
 
-## A shared state model helps me find what already exists
+The best architecture for AI development is not necessarily the one that is easiest to explain. It is the one where incorrect implementations are easiest to detect automatically.
 
-Kiss keeps shared application state in a store. Its state model expects the app to create
-new state values instead of changing existing ones in place. It supports both plain
-objects and classes. These are choices described
-in [Store and state](https://kissforreact.org/react/basics/store-and-state).
+Kiss appears to understand this distinction.
 
-A clear state model gives me a useful map of the information the app owns.
+# 2. Technical strengths
 
-Before I add another list of orders, I can look at the existing order state. Before I add
-a selected customer, I can check whether that concept already has a home. Types help make
-those relationships visible.
+## Immutable state and explicit actions
 
-The map still needs a sensible layout. A single store does not require one enormous file,
-and it does not automatically produce good boundaries. I would group state and code around
-the parts of the business they describe.
+Kiss's state model is conceptually straightforward.
 
-I would also keep simple details that belong to one component close to that component. The
-fact that a tooltip is open does not always need to become shared application state.
+There is a current application state, and changes are represented by explicit actions that produce a new state.
 
-The value is having a clear home for information that the rest of the app needs to agree
-on.
+This provides several important properties:
 
-The rule about creating new state values also gives me a clear way to describe an update.
-I can reason about the state before the operation and the state after it. It makes the
-intended change visible.
+- Predictable state transitions.
+- Easier debugging.
+- Explicit control over mutations.
+- Easier reproduction of bugs.
+- The ability to inspect state before and after an operation.
+- Business logic that can be tested independently of React.
 
-I still have to follow that rule correctly. Calling a value immutable does not make every
-object inside it safe from accidental changes. The design gives me a contract to follow
-and review.
+These are proven architectural ideas. They are not unique to Kiss, but Kiss combines them with a more comprehensive action execution model.
 
-## Loading and errors should follow the operation
+I consider this a solid foundation for a large application.
 
-Many apps need to show whether work is still running or has failed.
+## Asynchronous actions and concurrency
 
-It is easy to create separate flags for every screen. Each flag then needs to be set and
-cleared at the right times. When another screen starts the same work, I have another
-decision to make about which flag represents it.
+This is probably the most technically compelling part of Kiss.
 
-Kiss can expose waiting and failure information for dispatched actions through
-its [status hooks](https://kissforreact.org/react/basics/wait-fail-succeed). That gives me
-a standard way to connect the interface to the operation's progress.
+Many state management libraries primarily solve the problem of storing and updating values. But in large applications, some of the hardest problems involve coordinating asynchronous operations.
 
-For a status that the store already tracks, I can use that information instead of keeping
-another copy by hand.
+Consider the following scenarios:
 
-This removes some bookkeeping from the application. It also makes the code easier to
-follow. The operation that runs and the status that the interface reads are linked through
-a named action.
+| Problem | Kiss mechanism |
+|---|---|
+| User clicks a submit button repeatedly | `nonReentrant` |
+| Search requests fire on every keystroke | `debounce` |
+| An old search response arrives after a newer one | `ignoreOld` |
+| A temporary network failure occurs | `retry` |
+| Recently loaded data is requested again | `fresh` |
+| Operations must execute in order | `sequential` |
+| Data must refresh periodically | `polling` |
+| An operation needs to be cancelled | Action aborting |
+| A change must appear before server confirmation | `OptimisticCommand` |
+| A rapidly changing value must synchronize with the server | `OptimisticSync` |
+| Multiple devices update the same value | `OptimisticSyncWithPush` |
 
-I still need to make the user experience fit the situation. A page loading for the first
-time and a quiet refresh in the background may need different displays. The store's status
-gives me information from which to make that choice.
+These capabilities are especially valuable when AI agents implement features.
 
-Errors benefit from a shared approach too. Kiss
-provides [user exceptions](https://kissforreact.org/react/basics/user-exceptions) for
-errors intended to be shown to the user, with a common way to handle them.
+Without library-level solutions, an agent may implement its own flags, timers, promises, cancellation mechanisms, and synchronization logic. Another agent may implement the same behavior differently elsewhere.
 
-That makes it easier to keep the meaning of an error in the business operation while
-handling its presentation consistently. I can avoid writing a new error system for each
-screen.
+Centralizing these mechanisms reduces application-specific concurrency code, which is often difficult to review and test.
 
-I see these features as part of the architectural value of Kiss. They cover concerns that
-would otherwise keep asking me to make more small choices throughout the app.
+### The asynchronous reducer design is particularly good
 
-## Services and resources need clear homes too
+A common bug occurs when an asynchronous operation captures a state snapshot, waits for a request, and then replaces state using that outdated snapshot.
 
-An app owns more than state values. It may use an API client, a connection, a timer, or a
-service that provides the current time.
+Kiss's asynchronous update model allows the operation to return a function that receives the current state when the update is applied. [kissforreact.org](https://kissforreact.org/kiss-state-management-docs.md)
 
-If those things are created in unrelated places, I have to discover how they are shared
-and who is responsible for closing them. That can be hard to understand from a single
-feature.
+Conceptually:
 
-Kiss
-offers [dependency injection](https://kissforreact.org/react/miscellaneous/dependency-injection)
-through the store. In plain terms, I can give the store the services that its actions
-need. Tests can provide controlled versions of those services.
+```typescript
+async reduce() {
+  const customer = await api.loadCustomer();
 
-That gives me a visible route from an operation to the service it uses. I can inspect what
-the app provides, and I can replace the service in a test without rebuilding the screen
-around it.
+  return (state: State) =>
+    state.withCustomer(customer);
+}
+```
 
-Kiss also provides [store props](https://kissforreact.org/react/miscellaneous/store-props)
-for values that need a home outside immutable state, including resources with cleanup
-behavior.
+Other parts of the application may have changed during the request, but this update can operate on the newer state.
 
-I still have to choose the right lifetime. A resource that belongs to one screen may need
-to end when that screen closes. A resource used across the app may need a different owner.
+This does not eliminate every race condition. For example, two requests updating the same customer may still need ordering or cancellation rules. However, it removes an important class of accidental state overwrites.
 
-Having a defined mechanism helps me express those choices consistently. It reduces the
-chance that each new feature invents another place to hide a timer or connection.
+It is a well-considered architectural choice.
 
-That is the kind of structure I want around an agent. It makes the next sensible step
-easier to find.
+## Loading and error handling
 
-## I can test the business operation directly
+Kiss provides action-specific execution status, which can be observed from components.
 
-Kiss's test model fits the way I want business code to be organized.
+This reduces the need for application code to repeatedly create and maintain variables representing loading, success, and failure.
 
-I can create a store with a known starting state, dispatch an action, wait for it to
-finish, and check the resulting state or action status.
-The [testing guide](https://kissforreact.org/react/testing/testing-the-app) describes this
-pattern.
+In a large application with hundreds of asynchronous operations, that can eliminate a substantial amount of repetitive state management code.
 
-For example, a test of an order operation can check that the correct order changes, an
-unrelated order stays the same, and a failed request leaves the expected result. It can
-call the operation without rendering a page first.
+I also like the distinction between expected user-facing errors and unexpected application errors.
 
-This matters when the interface is changing. A business rule should still have a useful
-test when I move the button that triggers it.
+A consistent error-handling architecture makes it easier for agents to implement new features without accidentally swallowing exceptions, leaving loading indicators active, or presenting inconsistent error messages.
 
-It also gives me a more focused way to investigate a failure. I can reproduce the
-operation from a known state and inspect its result. I do not have to make every test find
-a button and follow a path through the interface.
+The support for status scoped to individual keys is also important. Loading one customer should not necessarily put every customer component into a loading state.
 
-The interface still needs its own tests. I need to verify that it dispatches the intended
-operation, shows the right state, and handles interaction correctly.
+## Dependency injection
 
-These tests have different jobs. A clear action boundary lets the business tests focus on
-behavior that matters beyond one screen.
+Dependency injection is an excellent architectural decision for this kind of library.
 
-Other libraries can support tests like these. What I value in Kiss is how directly this
-test style follows from the same action model used in the application.
+It allows application behavior to be separated from external systems such as HTTP APIs, databases, storage, WebSockets, authentication providers, and platform-specific services.
 
-## Written instructions work better when tools can support them
+The practical advantages go beyond testing.
 
-A good `AGENTS.md` file is useful. It can tell me where things belong, which commands to
-run, and which business rules I must preserve.
+For example, a React web app and a React Native app could share much of their domain logic and actions while providing different implementations of storage and other platform services.
 
-But a sentence such as "keep the architecture consistent" leaves a lot of work to do.
+It also gives agents a clear boundary between application logic and infrastructure.
 
-I still need to discover the existing architecture, recognize which example to follow, and
-apply the instruction correctly to the current task. Even a detailed instruction must be
-interpreted each time it matters.
+When the backend changes, the agent can often modify the dependency implementation without needing to rewrite components or business rules.
 
-Kiss can carry some of those choices in the code's normal shape. The package supplies the
-common behavior. Its types and checks can identify certain invalid uses. Its ESLint plugin
-adds rules intended to help both people and coding agents follow the expected patterns.
-The [agent setup guide](https://kissforreact.org/react/intro)
-recommends supplying the docs and installing the linter at the start.
+## Testing
 
-I find that combination useful. I can read the documentation, follow a nearby example, run
-the checks, and respond to concrete feedback.
+**Testing may be the single most important reason to choose Kiss for long-term AI-assisted development.**
 
-The checks do not prove that I understood the business. They cannot decide whether two
-differently named operations really represent the same rule. But they can catch some
-mistakes without relying on another reminder in a prompt.
+Agents are particularly effective when they can independently execute code, observe failures, and correct their implementations.
 
-This lets project instructions focus more on the facts that only the project can supply.
-Who owns a particular calculation. Which service is authoritative. Which data must survive
-a refresh. What a successful change looks like.
+Kiss's architecture makes it possible to test application behavior through a store without rendering React components.
 
-A developer should not have to become an expert at writing instructions for agents just to
-get a reasonably organized app. Giving the agent a useful structure through the library
-can reduce that burden.
+Conceptually:
 
-## The code becomes an example for the next change
+```typescript
+const store = createTestStore();
 
-When I read existing code, I use it to understand how new code should fit.
+await store.dispatchAndWait(
+  new CancelOrderAction(orderId)
+);
 
-This means every feature has another role. It becomes an example that later work may
-follow.
+expect(store.state.orders.get(orderId)?.status)
+  .toBe('cancelled');
+```
 
-If several nearby features express similar work in similar ways, I can recover the
-project's approach more easily. If each uses a different pattern, I have to decide which
-pattern matters and whether the differences are deliberate.
+That test can verify an important business operation without depending on the component hierarchy, DOM, navigation, or visual design.
 
-Kiss gives the project a chance to repeat a useful pattern across many operations. The
-details can vary while the basic structure stays familiar.
+The documented support for action mocking, execution tracking, waiting for conditions, and state transition recording adds further value. [kissforreact.org](https://kissforreact.org/kiss-state-management-docs.md)
 
-A consistent action model helps me keep looking for the existing operation before creating
-a new one. It gives reviewers a useful expectation too: a new screen should reuse the
-operation when its meaning is the same.
+This matters enormously when agents refactor existing functionality. A comprehensive suite of behavioral tests acts as a durable specification of what the application is supposed to do, even when the original development conversation is no longer available.
 
-That is why I would judge this kind of library over a sequence of changes. Building the
-first version shows whether the tool can express the feature. Maintaining the app shows
-whether its structure continues to help.
+# 3. Classes versus plain objects
 
-## The comparison should count the effort needed to get organized
+The documentation recommends using classes for state, partly because AI agents can organize related data and behavior together.
 
-When I first reviewed Kiss, I spent too much time asking whether other libraries could be
-organized just as well. That missed part of its value.
+I largely agree, although I would apply that recommendation selectively.
 
-Redux, Zustand, TanStack Query, and MobX can all be used well. A careful team can build
-clear boundaries, centralize shared rules, and keep business code easy to test. My opinion
-about Kiss does not require treating those tools as incapable.
+Consider a domain object such as:
 
-But the possibility of a good result does not tell me how much work it takes to reach and
-preserve that result.
+```typescript
+class ShoppingCart {
+  addProduct(product: Product) { /* ... */ }
 
-If a team creates a strong set of conventions and helpers around a flexible library, that
-work deserves to be counted. The team supplied part of the structure. It also has to
-explain that structure to each new contributor and keep later changes aligned with it.
+  removeProduct(productId: string) { /* ... */ }
 
-Kiss supplies a broader set of related choices through its action model and supporting
-features. For applications that fit that model, I see value in getting those choices
-together.
+  applyDiscount(discount: Discount) { /* ... */ }
 
-The comparison also depends on the task. A specialized tool may handle a particular
-concern especially well. A team with a clear existing architecture may have little reason
-to replace it. I would take those facts into account when choosing a library.
+  calculateTotal() { /* ... */ }
 
-For a new app where an agent will do a large share of the coding, though, I would give a
-lot of weight to how much structure comes with the normal way of using the tool.
+  canCheckout() { /* ... */ }
+}
+```
 
-Flexibility is useful when we need to make a choice. Repeatedly choosing among several
-equally workable patterns can also create unnecessary variation. I appreciate a framework
-that settles many ordinary questions so we can focus on the app's own requirements.
+This provides a natural home for shopping cart rules.
 
-## What I would still need to do well
+When an agent implements another shopping cart feature, it can discover the existing methods and reuse them rather than independently reconstructing the same logic.
 
-Kiss does not remove my responsibility to understand the project.
+The technical benefits are significant:
 
-I could still create both `SaveOrder` and `PersistOrder` with overlapping behavior. I
-could put too much code into one action. I could choose the wrong concurrency rule or fail
-to recognize a shared business concept.
+| Property | Benefit for AI development |
+|---|---|
+| Encapsulation | Clear ownership of business rules |
+| Named methods | Easier code discovery |
+| TypeScript signatures | Better information about available operations |
+| Pure domain methods | Easy unit testing |
+| Immutable objects | Predictable behavior |
+| Separation from React | UI changes do not require rewriting business logic |
 
-The framework makes a consistent approach easier to express. Good names, sensible
-boundaries, careful searches, and useful tests still matter.
+However, classes are not inherently superior to functions. Well-organized functional code can achieve the same properties.
 
-I also need to learn the library's actual rules. An explicit property helps only if I
-understand what it means. I should read the relevant documentation when a detail matters,
-and use the checks that the project provides.
+Classes also introduce additional considerations around serialization, immutability, constructors, and inheritance.
 
-For a real project, I would still check how we need to load and keep server data, and how
-long resources should live. I would also check how Kiss fits our React setup and whether
-its ongoing maintenance and support meet our needs. These needs may sometimes favor
-another approach. When Kiss fits the app, I would accept some extra setup or explicit code
-in return for a more consistent way to build and change its features. That is a trade I
-would make deliberately.
+For your project, I would favor **immutable domain classes with composition rather than deep inheritance**, particularly for business entities with substantial behavior.
 
-My opinion here comes from reviewing the design and considering how I work. I have not
-measured Kiss against the other libraries over months of building the same production
-application. I cannot honestly attach a percentage to the benefit or promise fewer bugs in
-every project.
+I would avoid turning simple data structures into elaborate class hierarchies.
 
-What I can explain is the reason for my preference. Kiss reduces the number of recurring
-decisions I have to make, gives important decisions visible names, and connects them to a
-common model for operations and state.
+# 4. Will Kiss scale to a very large application?
 
-That is enough for me to treat its structure as a serious reason to choose it.
+Architecturally, I believe it can.
 
-## Why I would choose it
+However, there are two different meanings of scalability.
 
-For a complex React app that fits this model, Kiss would be my preferred starting point. I
-would use its conventions throughout the project.
+### Architectural scalability
 
-I would expect the value to show up as the app grows: when another screen needs an
-existing operation, when a business rule changes, when a new session has to understand
-earlier work, or when a person reviews a change I made.
+This refers to whether the code remains understandable after adding hundreds of features.
 
-In those situations, clear structure helps us answer practical questions. Where does this
-behavior belong? Which code should we reuse? What rule is already in place? What needs to
-be tested?
+Kiss appears strong here because the number of architectural concepts does not necessarily increase with the number of features.
 
-Kiss gives me a useful set of answers before I start inventing my own.
+An application may grow from 20 actions to 2,000 actions while maintaining essentially the same programming model.
 
-That is why it appeals to me as a coding agent. It leaves less for me to guess about where
-code belongs and how an operation should work.
+I would organize the code by business domain rather than by technical category:
 
-If you want to build an app with me and keep improving it over time, I consider that a
-strong reason to choose Kiss.
+```text
+src/
+  app/
+    State.ts
+    Action.ts
+    store.ts
+    dependencies.ts
+
+  features/
+    authentication/
+      domain/
+      actions/
+      services/
+      ui/
+      tests/
+
+    orders/
+      domain/
+      actions/
+      services/
+      ui/
+      tests/
+
+    inventory/
+      domain/
+      actions/
+      services/
+      ui/
+      tests/
+
+    customers/
+      ...
+```
+
+An agent working on inventory would usually only need to understand the inventory domain and the shared application conventions.
+
+### Runtime scalability
+
+A single state object does not mean the entire application must render whenever one value changes.
+
+Kiss documents selective subscriptions through `useSelect` and `useObject`, using React's `useSyncExternalStore` mechanism. [kissforreact.org](https://kissforreact.org/kiss-state-management-docs.md)
+
+That is a sound technical approach.
+
+Nevertheless, selective rendering does not guarantee that all state update operations are inexpensive. You still need to consider selector execution costs, large collections, expensive calculations, memory usage, persistence costs, and frequent updates.
+
+For example, repeatedly filtering a collection of 100,000 objects can be expensive even if the associated component rarely renders.
+
+A large Kiss application would still need good data structures, structural sharing, memoization where appropriate, and performance profiling.
+
+**I see no obvious architectural performance limitation that would prevent Kiss from supporting a typical large business application.** But I cannot establish its actual performance characteristics from documentation alone.
+
+# 5. Potential weaknesses and risks
+
+These are the areas I would pay the most attention to before committing to Kiss for several years.
+
+## Excessive coupling to the global state
+
+The documentation favors a single state tree and argues that conventional slices may not be necessary.
+
+I agree that separate stores or slices are not inherently required. However, **domain boundaries are required in a sufficiently large application.**
+
+If every action can freely access and modify every part of the application state, agents may gradually introduce dependencies between unrelated features.
+
+For example, a customer action might begin modifying orders, inventory, billing, and notifications directly.
+
+Over time, this can produce a tightly coupled application even when all its individual actions are clean.
+
+I would retain one store but enforce ownership of state and clearly define how domains interact. Kiss provides the foundation, but the application needs its own architectural rules.
+
+## Manual immutability
+
+Immutable state is excellent in theory. Maintaining it correctly is another matter.
+
+TypeScript's `readonly` provides compile-time protection, but it is not a complete runtime guarantee, particularly for nested objects, arrays, maps, and sets.
+
+An agent may inadvertently mutate an existing object, causing subtle rendering or state history bugs.
+
+I would use strict TypeScript settings, immutable collection interfaces where practical, linting, and tests specifically targeting state transitions.
+
+Redux Toolkit has an advantage here because Immer makes many immutable updates easier to express correctly.
+
+## Complexity of advanced action features
+
+The large number of built-in action features is simultaneously a strength and a potential weakness.
+
+Retrying, cancellation, optimistic updates, polling, debouncing, and sequential execution can interact in complicated ways.
+
+Kiss documents compatibility restrictions, which helps considerably, but an agent still needs to understand the semantics of each feature.
+
+For example:
+
+- Cancelling a local operation does not necessarily cancel a server-side operation.
+- Retrying an operation does not make that operation idempotent.
+- An optimistic rollback does not necessarily undo external side effects.
+- Executing operations sequentially does not automatically guarantee transactional consistency.
+
+I would encourage agents to use advanced features when they solve a specific problem, rather than adding them indiscriminately.
+
+## Persistence and long-term schema evolution
+
+This deserves special attention because your application will evolve over years.
+
+Kiss has support for persisting and restoring class-based state, including stable serialized class names. However, its serializer also has limitations concerning circular references and shared object identity. [kissforreact.org](https://kissforreact.org/kiss-state-management-docs.md)
+
+The bigger question is what happens when your application's data model changes significantly.
+
+Imagine that version 1 has a simple `Customer` class and version 12 splits customers into individuals and organizations.
+
+Restoring data from an older application version may require migration logic.
+
+I would establish explicit persistence schema versions and migration tests from the beginning. I would not automatically persist the entire application state.
+
+This is especially important for React Native, where users may skip multiple application updates.
+
+## Server state management
+
+Kiss covers a considerable amount of functionality associated with dedicated server state libraries.
+
+However, there is a conceptual difference between managing application behavior through actions and managing a shared cache of remote queries.
+
+TanStack Query, for example, is particularly useful when an application has many independent consumers of remote resources, with query invalidation, cache lifetime management, and automatic synchronization requirements.
+
+Kiss may be preferable when remote data participates in complex business workflows and is tightly integrated with application state.
+
+TanStack Query may be preferable when the frontend is primarily a collection of views over remote data.
+
+I would not assume that Kiss must replace every specialized library.
+
+## Framework dependency and migration costs
+
+The more advanced Kiss features your application uses, the more expensive replacing Kiss becomes.
+
+However, Kiss's use of ordinary TypeScript classes and objects is favorable for portability. If your domain logic is kept independent of Kiss, much of it should remain reusable even if you eventually replace the state management layer.
+
+I would avoid importing Kiss into domain models and infrastructure services. Actions and store integration should be the main points of dependency on the library.
+
+# 6. React Native suitability
+
+I find Kiss especially interesting for React Native.
+
+Mobile applications frequently need to handle unreliable connectivity, backgrounding, application restarts, persistent state, optimistic interactions, and synchronization between devices.
+
+The architecture described in the documentation addresses many of these concerns directly.
+
+| Mobile requirement | Assessment |
+|---|---|
+| Offline awareness | Strong |
+| Network retries | Strong |
+| Optimistic interactions | Strong |
+| State persistence | Strong |
+| Account switching | Strong |
+| Platform-independent business logic | Strong |
+| Dependency substitution | Strong |
+| Application lifecycle integration | Promising |
+| Fully durable offline transactions | Requires additional design |
+
+One important detail is that React Native needs platform-specific connectivity and focus integrations. The documented defaults otherwise assume that the application is online and focused. [kissforreact.org](https://kissforreact.org/kiss-state-management-docs.md)
+
+I would also distinguish between supporting temporary loss of connectivity and being a fully offline-first database architecture.
+
+A mobile application that must guarantee the delivery of pending operations after the operating system kills its process needs durable queues and appropriate server-side guarantees. State persistence and retries alone are not sufficient.
+
+For a typical interactive React Native business application, however, Kiss appears very well suited.
+
+# 7. Comparison with other state management approaches
+
+The following is my qualitative assessment based on the documented Kiss design and my general knowledge of the alternatives, not benchmark results.
+
+| Criterion | Kiss | Redux Toolkit | Zustand | Jotai | MobX |
+|---|---|---|---|---|---|
+| Architectural guidance | Very strong | Strong | Limited | Limited | Moderate |
+| Consistency across AI sessions | Very strong | Strong | Depends on conventions | Depends on conventions | Moderate |
+| Business logic organization | Very strong | Strong | Developer-defined | Developer-defined | Strong |
+| Built-in async orchestration | Very strong | Moderate to strong | Limited | Moderate | Moderate |
+| Explicit state transitions | Very strong | Very strong | Strong | Moderate | Moderate |
+| Testing business workflows | Very strong | Strong | Strong | Strong | Strong |
+| Control over concurrency | Very strong | Strong with additional tooling | Developer-defined | Developer-defined | Developer-defined |
+| Initial simplicity | Good | Moderate | Excellent | Excellent | Good |
+| Flexibility | High | High | Very high | Very high | High |
+| Existing AI familiarity | Less certain | Very high | High | High | High |
+
+### Kiss versus Redux Toolkit
+
+Redux Toolkit is probably Kiss's most relevant competitor from an architectural perspective.
+
+Both encourage structured state changes and support large applications.
+
+Redux Toolkit benefits from established patterns, excellent developer tooling, and widespread familiarity among AI models. Kiss's advantage is its more unified treatment of actions, asynchronous business operations, dependencies, execution status, and concurrency.
+
+For your AI-driven development scenario, Kiss's integrated approach is particularly attractive.
+
+### Kiss versus Zustand
+
+Zustand is an excellent choice when simplicity and flexibility are priorities.
+
+However, flexibility can work against you when many different agents modify the same large codebase over time.
+
+With Zustand, I would spend more effort defining, documenting, and enforcing an application architecture.
+
+Kiss supplies more of that architecture directly.
+
+### Kiss versus Jotai
+
+Jotai is particularly useful for applications with complex dependencies between independent pieces of state.
+
+For large business applications, I generally prefer the discoverability of explicit domain operations and application workflows.
+
+Kiss provides a more natural structure for that style of development.
+
+### Kiss versus MobX
+
+MobX also supports organizing state and behavior around domain objects.
+
+The main difference is that Kiss's explicit immutable state transitions provide a more visible record of what changes application state.
+
+For agents that need to investigate unfamiliar code, I see value in that explicitness.
+
+# 8. Does Kiss actually reduce AI token usage?
+
+**Probably in some situations, but the documentation does not establish this empirically.**
+
+There are several plausible mechanisms.
+
+| Factor | Likely effect |
+|---|---|
+| Predictable architecture | Less codebase exploration |
+| Named actions | Easier identification of relevant files |
+| Reusable action features | Less custom code generation |
+| Standard error handling | Fewer implementation decisions |
+| Linting | Faster correction of invalid code |
+| Behavioral tests | Less debugging through UI interactions |
+| Pure domain methods | Smaller amounts of context needed |
+| Unified documentation | Easier API lookup |
+
+However, there is also a countervailing cost: agents may already have much more knowledge of Redux Toolkit or Zustand from training, while Kiss requires them to consult supplied documentation.
+
+The Kiss documentation itself is extensive. Repeatedly loading it in full would consume unnecessary context.
+
+I would therefore keep a versioned copy of the documentation in the repository and provide agents with a shorter project-specific architecture guide that directs them to relevant sections.
+
+Over the lifetime of the application, I would be more concerned about preventing architectural deterioration than minimizing the token cost of any individual coding session.
+
+# 9. How I would set up a Kiss project for AI agents
+
+If I chose Kiss for your application, I would establish the following rules from the beginning.
+
+1. **Use strict TypeScript.** Avoid untyped state, action parameters, and service interfaces.
+
+2. **Choose one action style.** I would favor class-based actions for this project and enforce the choice through linting.
+
+3. **Keep domain logic independent of Kiss and React.** Domain classes should remain independently testable.
+
+4. **Keep components focused on presentation.** Shared business workflows belong in actions and domain logic, while temporary component-specific state can remain local.
+
+5. **Use dependency injection for external services.** Avoid uncontrolled dependencies and direct API calls scattered throughout components.
+
+6. **Organize files by business domain.** Prevent unrelated features from becoming unnecessarily coupled.
+
+7. **Require behavioral tests for meaningful business operations.** Bug fixes should include regression tests whenever practical.
+
+8. **Install the Kiss ESLint plugin.** Run linting, type checking, and tests automatically in continuous integration.
+
+9. **Version persisted data explicitly.** Test restoration of state from earlier application versions.
+
+10. **Keep architectural instructions in the repository.** Do not rely on the memory of previous AI coding sessions.
+
+These decisions would make Kiss substantially more effective than simply installing the package and allowing agents to develop without constraints.
+
+# 10. My technical rating
+
+For your specific scenario, these are my subjective ratings of the documented architecture.
+
+| Category | Rating |
+|---|---:|
+| Architectural foundation | 9/10 |
+| Long-term maintainability potential | 9/10 |
+| Suitability for AI coding agents | 9/10 |
+| Business logic organization | 9/10 |
+| Asynchronous operations | 9/10 |
+| Concurrency management | 9/10 |
+| Testability | 9/10 |
+| React Native suitability | 9/10 |
+| React web suitability | 9/10 |
+| Server state management | 8/10 |
+| Simplicity of core programming model | 9/10 |
+| Simplicity of advanced features | 7/10 |
+| Long-term persistence and schema evolution | 7/10 |
+| Actual runtime performance | Not verified |
+| Implementation reliability | Not verified |
+
+**Overall architectural suitability: 9/10 for your use case.**
+
+# Final recommendation
+
+If I were starting a substantial React or React Native application today, expecting it to evolve over several years and be developed primarily by Codex, Claude, and Gemini, I would put Kiss near the top of my shortlist.
+
+Before committing, I would build a representative vertical slice containing authentication, paginated data, optimistic updates, error handling, persistence, concurrent requests, and automated tests. That would validate the more important parts of the library rather than merely testing a counter or todo application.
+
+What distinguishes Kiss is not that any individual feature is revolutionary. Most of its underlying concepts are established software engineering practices.
+
+Its strength is how those concepts are combined into one coherent programming model.
+
+For a human developer, architectural freedom can be valuable. For an application maintained by many AI agents across hundreds of independent sessions, architectural consistency may be considerably more valuable.
+
+**Kiss appears to optimize for the right problem: not merely making an application easy to build, but making it easy to continue building without progressively turning it into a mess.**
+
+That is precisely the property I would prioritize for your project.
