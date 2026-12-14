@@ -85,8 +85,9 @@ To install it, ask your agent:
 > *"Install the eslint-plugin-kiss-for-react package from npm,
 > following all the steps in its README."*
 
-The [package's page on npm](https://www.npmjs.com/package/eslint-plugin-kiss-for-react)
-explains how to install it yourself, and has the full list of rules.
+See [Linter rules](../linter.md) on this website for a summary of all rules, 
+or read the [plugin README](https://github.com/marcglasberg/kiss-for-react/tree/main/eslint-plugin#install)
+for all the details.
 
 ### 3. Give it an example codebase {#example}
 

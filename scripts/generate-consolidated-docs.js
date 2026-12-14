@@ -21,6 +21,7 @@ const SECTION_ORDER = [
   { path: 'basics', title: 'Basics', isDirectory: true },
   { path: 'advanced-actions', title: 'Advanced Actions', isDirectory: true },
   { path: 'testing', title: 'Testing', isDirectory: true },
+  { path: 'linter.md', title: 'Linter rules' },
   { path: 'miscellaneous', title: 'Miscellaneous', isDirectory: true },
 ];
 
@@ -82,8 +83,10 @@ function cleanupContent(content, expectedTitle = null, fileName = null) {
     cleanedContent = cleanedContent.replace(pattern, '');
   });
 
-  // Special handling for intro.md - remove the comparison section
+  // Link to the embedded rules and omit comparisons from the introduction.
   if (fileName && fileName.includes('intro.md')) {
+    cleanedContent = cleanedContent.replace('](../linter.md)', '](#linter-rules)');
+
     // Remove everything from "## How does it compare?" to the end of that section
     // This includes the section header, content, comparison links, and hr tag
     cleanedContent = cleanedContent.replace(
