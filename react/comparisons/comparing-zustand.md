@@ -252,8 +252,8 @@ class SetCity extends Action {
 The [tutorial](../tutorial/creating-the-state) shows how to build these classes. The
 [business logic](../miscellaneous/business-logic) goes in them, so an action is often one
 line, like `return this.state.copy({ todos: this.state.todos.add(this.todo) })`. If you prefer
-plain objects, Kiss works with them too, and you can use Immer inside your reducers. See
-[State as plain objects](../tutorial/plain-javascript-obj).
+plain objects, Kiss works with them too, and you can [use Immer inside your reducers](../basics/immer).
+See [State as plain objects](../tutorial/plain-javascript-obj).
 
 ## Components
 

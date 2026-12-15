@@ -209,7 +209,7 @@ Let's compare the 3 approaches:
 
 * [State as value objects](#state-as-value-objects) - The business code is inside the actions.
   Easy to serialize with `JSON.stringify` and `JSON.parse`.
-  May benefit from [Immer](https://www.npmjs.com/package/immer) to help with immutability.
+  See [Immer and state classes](../basics/immer) for an example of updating nested objects.
 
 * [State as objects with functions](#state-as-objects-with-functions) - The business code is inside
   the state objects.

@@ -133,12 +133,11 @@ class State {
 
 :::tip
 
-If you decide to use plain JavaScript objects, you may want to use a library
-like [Immer](https://www.npmjs.com/package/immer) to help you with immutability.
+If you prefer plain JavaScript objects, you can use [Immer with Kiss](./immer)
+to update nested state.
 
 :::
 
 <hr></hr>
 
-Now that we know how to create the state and the state,
-let's see next how to make them available to your component tree.
+Next, let's see how to update an account balance with Immer and with state classes.
