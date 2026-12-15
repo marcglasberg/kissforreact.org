@@ -43,7 +43,8 @@ run `npx eslint .` to check your project. Running `tsc` alone skips these checks
   This makes it clear that the update uses the latest state supplied by Kiss.
 
 - `no-state-mutation` **error** — Code changes state in place, for example by assigning a field or calling `push` on a state array.
-  This helps prevent updates that the UI and persistence layer would otherwise miss.
+  With type information, the rule also catches changes that [freezing the state](./miscellaneous/freezing-the-state#limitations)
+  cannot prevent, such as calling `setTime` on a date in the state.
 
 - `reduce-without-await` — An `async reduce()` method contains no `await`.
   This avoids unnecessary waiting indicators and keeps synchronous actions compatible with `dispatchSync`.
