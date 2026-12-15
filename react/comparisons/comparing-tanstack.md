@@ -43,12 +43,10 @@ make it optimistic.
 
 Three things follow from this, and they come up in every section below:
 
-* **The loading rules are on the action, not in the component.** In TanStack Query, "for how
-  long is this data fresh", "retry how many times", and "poll every 10 seconds" are options on
-  a hook, inside a component. Five components can use the same query with five different
-  answers. That's easy to end up with when an agent writes each component in a different
-  session. In Kiss, those rules are declared once, on the action, and every component gets the
-  same answer.
+* **Kiss puts loading rules on the action.** In TanStack Query, you can set freshness,
+  retries and polling in each `useQuery` call or share them across components with
+  [`queryOptions`](https://tanstack.com/query/latest/docs/framework/react/guides/query-options).
+  In Kiss, you declare those rules on the action that loads the data.
 
 * **Refreshing re-runs the action, not just the fetch.** TanStack Query fetches raw data and
   stores it. Anything you do with that data, like joining it with other data or reshaping it,
@@ -64,7 +62,7 @@ Three things follow from this, and they come up in every section below:
 | Sync processes            | No             | Actions/Reducers | Actions/Reducers    |
 | Async processes           | Queries        | Thunks           | Actions/Reducers    |
 | Client state (not from a server) | No      | Yes              | Yes                 |
-| Persistence               | No             | Objects          | Objects and classes |
+| Persistence               | [Via plugin](#persistence) | Objects          | Objects and classes |
 | Loading and failed states | Yes            | No               | Yes                 |
 | Deduplication             | Yes            | No               | Yes                 |
 | Smart refetches           | Yes            | No               | Yes                 |
@@ -1065,6 +1063,10 @@ class SaveText extends Action {
 If `LoadTexts` uses `fresh`, give it a `force` parameter, and override `ignoreFresh` to return
 it (see [Forcing the action to run](../advanced-actions/control-features#forcing-the-action-to-run)).
 
+To [mark data as stale](../advanced-actions/control-features#fresh) without reloading it,
+call `removeFreshKey()` for the current action's key or `removeAllFreshKeys()` for all keys.
+The next dispatch can then run without waiting for `fresh` to expire.
+
 The optimistic classes do it for you: an `OptimisticCommand` reloads the value with
 `reloadFromServer()`, an `OptimisticSync` can reload in `onFinish`, and an
 `OptimisticSyncWithPush` gets the changes pushed by the server, so there is nothing to reload.
@@ -1276,7 +1278,7 @@ function TextScreen() {
 The Kiss version is the same as in [First load and refresh](#first-load-and-refresh), with
 [polling](#polling) for the `refreshInterval`. Everything in
 [The big difference](#the-big-difference) applies to SWR as it does to TanStack Query: the cache
-is for server data only, the loading rules are options in each component, and the cache has no
+is for server data only, components can override loading rules, and the cache has no
 shape of its own. With SWR, the keys are usually URLs, so the components also know the
 endpoints of your API.
 
@@ -1328,11 +1330,9 @@ the decisions live:
 
 When your agent writes the code and you review it, this is what changes:
 
-* **The rules live in one place.** In TanStack Query, `staleTime`, `retry`, and
-  `refetchInterval` are repeated in each `useQuery` call. Your agent writes each call on its
-  own, so the same data can get different rules in different components, or in different
-  sessions. In Kiss, `fresh`, `retry`, and `pollInterval` are declared once, on the action. To
-  check them, you read one class, not every component that uses the data.
+* **The rules live in one place.** With TanStack Query, an agent can reuse shared query
+  options or override them in a component. With Kiss, once the agent finds the action
+  that loads the data, it also knows where to check `fresh`, `retry` and `pollInterval`.
 * **Client state has a home too.** With TanStack Query, your agent still has to decide where
   client state goes: `useState`, a context, or a second library. It may decide differently each
   time. In Kiss, client state goes in the same `State` class as the server data, so there is

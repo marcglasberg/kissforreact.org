@@ -385,6 +385,23 @@ function generateConsolidatedDocs() {
     consolidatedContent.push('');
   }
 
+  consolidatedContent.push(
+    '# Additional documentation',
+    '',
+    'If you are evaluating Kiss or migrating from another library, see the matching comparison.',
+    '',
+    '- [TanStack Query and SWR](https://kissforreact.org/react/comparisons/comparing-tanstack)',
+    '- [Redux Toolkit](https://kissforreact.org/react/comparisons/comparing-redux)',
+    '- [Zustand](https://kissforreact.org/react/comparisons/comparing-zustand)',
+    '- [MobX](https://kissforreact.org/react/comparisons/comparing-mobx)',
+    '- [Jotai](https://kissforreact.org/react/comparisons/comparing-jotai)',
+    '- [React Context and useReducer](https://kissforreact.org/react/comparisons/comparing-react-context)',
+    '- [Preact Signals](https://kissforreact.org/react/comparisons/comparing-signals)',
+    '- [XState](https://kissforreact.org/react/comparisons/comparing-xstate)',
+    '- [Effector](https://kissforreact.org/react/comparisons/comparing-effector)',
+    ''
+  );
+
   // Now generate the AI index based on the actual content structure
   console.log('📋 Generating AI index from document structure...');
   const aiIndex = generateAIIndex(consolidatedContent);

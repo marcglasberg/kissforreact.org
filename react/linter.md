@@ -176,6 +176,9 @@ If you prefer plain objects, turn off `prefer-class-state` when you enable `pref
 - `copy-missing-field` — A state class's `copy()` or `copyWith()` method gives callers no way to update one of its fields.
   This prevents copied state from silently retaining an outdated field value.
 
+- `copy-missing-constructor-argument` — A state class's `copy()` or `copyWith()` omits a constructor argument for an optional field or a field with a default value.
+  For example, omitting `active` from `new State(name)` can reset it to `false` when you only wanted to change the name.
+
 - `event-name-suffix` — An `Evt` or `EvtState` field has a name that doesn't end in `Evt`.
   This helps readers distinguish one-time events from values they can read repeatedly.
 
