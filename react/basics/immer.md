@@ -2,6 +2,9 @@
 sidebar_position: 1.5
 ---
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Immer
 
 If your state is made of [plain JavaScript objects](../tutorial/plain-javascript-obj), you
@@ -13,30 +16,39 @@ inside action [reducers](./actions-and-reducers). Kiss needs no special setup.
 Install Immer with `npm install immer`. Then use
 [`produce`](https://immerjs.github.io/immer/produce/) to make the change.
 
-Let's set the balance of a user's account to $21. We'll use whole dollars
-to keep the example simple.
+Suppose a user has one account per currency. Let's set the balance of the
+USD account to $21.
 
 ```ts
 import { produce } from 'immer';
 import { KissAction } from 'kiss-for-react';
 
 type State = {
-  user: { assets: { account: { balance: number } } };
+  user: {
+    accounts: {
+      [currency: string]: { balance: number };
+    };
+  };
 };
 
+// Define the action
 class SetBalance extends KissAction<State> {
-  constructor(readonly balance: number) { super(); }
+  constructor(readonly currency: string, readonly balance: number) { super(); }
 
   reduce() {
+    // Use Immer here
     return produce(this.state, draft => {
-      draft.user.assets.account.balance = this.balance;
+      draft.user.accounts[this.currency].balance = this.balance;
     });
   }
 }
+
+// Dispatch the action
+store.dispatch(new SetBalance('USD', 21));
 ```
 
 You change the draft, and Immer copies the parts that changed and returns the next
-state. The original state stays untouched. That's handy for a one-off edit
+state. The original state object stays untouched. That's handy for a one-off edit
 several levels deep.
 
 ## Is this better than using state classes?
@@ -47,94 +59,92 @@ is entirely yours.
 However, because Kiss is designed for AI agents, I personally **recommend using immutable
 classes without Immer**.
 
-Suppose you use classes for `State`, `User`, `Assets` and `Account`.
-Here's one way to set the balance to $21 that I'd avoid.
+Suppose you use classes for `State`, `User`, `Accounts` and `Account`.
+Here's one way to set the USD balance to $21 that I'd avoid.
 
 ```ts
 const state = this.state;
 
 return state.copy({
   user: state.user.copy({
-    assets: state.user.assets.copy({
-      account: state.user.assets.account.copy({ balance: 21 }),
+    accounts: state.user.accounts.copy({
+      USD: state.user.accounts.get('USD').copy({ balance: 21 }),
     }),
   }),
 });
 ```
 
-But if you keep writing four levels of `copy()` calls in your reducers,
-I'd say you're missing one of the best reasons to use classes in Kiss: encapsulation.
+If you keep copying four levels of state in your reducers,
+I'd say you're missing one of the best reasons to use classes in Kiss: _encapsulation_.
 
-I'd give `User` a `withBalance()` method. Now the reducer only needs to know
-whose balance to update.
+I'd give `User` a `withBalance()` method.
 
 ```ts
 const state = this.state;
 
 return state.copy({
-  user: state.user.withBalance(21), // Much simpler!
+  user: state.user.withBalance('USD', 21), // Much simpler!
 });
 ```
 
-Where does the copying go? Each class handles its own part.
+Where does the copying go? Follow `withBalance()` from `User` to `Accounts`
+to `Account`.
+
+<Tabs defaultValue="user">
+<TabItem value="user" label="User">
 
 ```ts
-// In User
-withBalance(balance: number): User {
-  return this.copy({ assets: this.assets.withBalance(balance) });
-}
+type TransferDetails = { amount: number; fee: number; currency: string };
 
-// In Assets
-withBalance(balance: number): Assets {
-  return this.copy({ account: this.account.withBalance(balance) });
+class User {
+  constructor(readonly accounts: Accounts) {}
+
+  copy({ accounts = this.accounts }: { accounts?: Accounts }): User {
+    return new User(accounts);
+  }
+
+  withBalance(currency: string, balance: number): User {
+    return this.copy({
+      accounts: this.accounts.withBalance(currency, balance),
+    });
+  }
+
+  transfer({ amount, fee, currency }: TransferDetails): User {
+    const account = this.accounts.get(currency);
+    return this.withBalance(currency, account.balance - amount - fee);
+  }
 }
 ```
 
-You still write the copying code, but you write it once. You can test
-`user.withBalance(21)` without a store or a React component.
-
-There's no need to add `state.withBalance()` and hundreds of other methods to
-the top-level `State`. If you later move the account from `user.assets.account`
-to `user.account`, you can update `User.withBalance()`. The reducers
-stay the same.
-
-## How about business rules?
-
-Suppose this account must never have a **negative balance**.
-Would Immer complain about this line?
+</TabItem>
+<TabItem value="accounts" label="Accounts">
 
 ```ts
-draft.user.assets.account.balance = -1;
-```
+import { UserException } from 'kiss-for-react';
 
-No. On a plain object, it's a valid assignment. One way to enforce the rule
-is to check the balance in the reducer, before calling `produce()`:
+class Accounts {
+  constructor(readonly items: { readonly [currency: string]: Account }) {}
 
-```ts
-import { produce } from 'immer';
-import { KissAction, UserException } from 'kiss-for-react';
+  get(currency: string): Account {
+    const account = this.items[currency];
+    if (!account) throw new UserException(`No account for ${currency}.`);
+    return account;
+  }
 
-class SetBalance extends KissAction<State> {
-  constructor(readonly balance: number) { super(); }
+  copy(changes: { [currency: string]: Account }): Accounts {
+    return new Accounts({ ...this.items, ...changes });
+  }
 
-  reduce() {
-    // Must check
-    if (this.balance < 0)
-      throw new UserException('Balance cannot be negative.');
-
-    // State is a plain JS object
-    return produce(this.state, draft => {
-      draft.user.assets.account.balance = this.balance;
+  withBalance(currency: string, balance: number): Accounts {
+    return this.copy({
+      [currency]: this.get(currency).withBalance(balance),
     });
   }
 }
 ```
 
-Now `SetBalance` rejects `-1`. But what if another action deducts a fee
-from the same account? You can put the check in a shared function,
-but both actions have to remember to call it.
-
-With classes, you can put the rule in the `Account` constructor.
+</TabItem>
+<TabItem value="account" label="Account">
 
 ```ts
 class Account {
@@ -153,6 +163,73 @@ class Account {
 }
 ```
 
+</TabItem>
+<TabItem value="state" label="State">
+
+```ts
+class State {
+  constructor(readonly user: User) {}
+
+  copy({ user = this.user }: { user?: User }): State {
+    return new State(user);
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+The classes above are pure and immutable, so it's easy to unit test them
+without a store or a React component.
+
+Notice that the reducer doesn't even know how accounts are stored. You could replace the
+dictionary with an array or a Map without changing the reducer.
+
+## How about business rules?
+
+Suppose this account must never have a **negative balance**.
+Would Immer complain about this line?
+
+```ts
+draft.user.accounts['USD'].balance = -1;
+```
+
+No. On a plain object, it's a valid assignment. One way to enforce the rule
+is to check the balance in the reducer, before calling `produce()`:
+
+```ts
+import { produce } from 'immer';
+import { KissAction, UserException } from 'kiss-for-react';
+
+class SetBalance extends KissAction<State> {
+  constructor(readonly currency: string, readonly balance: number) { super(); }
+
+  reduce() {
+    // Must check
+    if (this.balance < 0)
+      throw new UserException('Balance cannot be negative.');
+
+    // State is a plain JS object
+    return produce(this.state, draft => {
+      draft.user.accounts[this.currency].balance = this.balance;
+    });
+  }
+}
+```
+
+Now `SetBalance` rejects `-1`. But what if another action deducts a fee
+from the same account? You can put the check in a shared function,
+but both actions have to remember to call it.
+
+With classes, you can put the rule in the `Account` constructor.
+
+```ts
+constructor(readonly balance: number) {
+  if (balance < 0)
+    throw new UserException('Balance cannot be negative.');
+}
+```
+
 Why check in the constructor? Now even someone who calls
 `account.copy({ balance: -1 })` directly gets the same
 [`UserException`](./user-exceptions). If the reducer throws, Kiss keeps the
@@ -163,54 +240,31 @@ The reducer no longer needs to check the balance:
 
 ```ts
 class SetBalance extends KissAction<State> {
-  constructor(readonly balance: number) { super(); }
+  constructor(readonly currency: string, readonly balance: number) { super(); }
 
   reduce() {
     // State is a class instance
     return this.state.copy({
-      user: this.state.user.withBalance(this.balance),
+      user: this.state.user.withBalance(this.currency, this.balance),
     });
   }
 }
 ```
 
-## Complex state changes
+## How about business operations?
 
-The state changes exemplified above are very simple, but in real life things are
-a lot more complex. Suppose the user wants to transfer $20 and there's a $2 fee,
-and suppose accounts have multiple balances that can hold different currencies.
-
-Should the reducer have to know how to calculate all this?
-With classes, it doesn't:
+Classes can also express business operations. Here's all the `Transfer`
+reducer needs to do.
 
 ```ts
-const newAccount = account.transfer({ amount: 20, fee: 2, currency: "USD" });
+return this.state.copy({
+  user: this.state.user.transfer(this.details),
+});
 ```
 
-Only `Account` needs to know how to handle and transfer with different currencies and
-balances. It can be quite complex, but it's all hidden!
-Since `Account` is immutable and pure, `account.transfer()` and all other account methods
-can easily be unit tested without a store.
-
-Here's how simple a `Transfer` action can be:
-
-```ts
-type TransferDetails = { amount: number; fee: number; currency: string; };
-
-class Transfer extends KissAction<State> {
-  constructor(readonly details: TransferDetails) { super(); }
-
-  reduce() {
-    return this.state.copy({
-      user: this.state.user.transfer(this.details),
-    });
-  }
-}
-
-store.dispatch(
-  new Transfer({ amount: 20, fee: 2, currency: "USD" })
-);
-```
+Suppose the USD account holds $21. A $20 transfer with a $2 fee would
+leave a negative balance, so the `Account` constructor rejects the change.
+The reducer doesn't have to calculate the new balance or check it again.
 
 ## Why not Immer with classes?
 
@@ -223,16 +277,17 @@ draft can also mutate the original account if you call it outside `produce()`.
 With our immutable `Account`, calling `account.withBalance(-1)` always runs
 the constructor, throws a `UserException` and leaves the account untouched.
 
-Immer makes immutable updates easier for human developers to write by hand (less typing,
-less repetitive code).
-But AI agents are already very good at writing immutable classes,
-and they don't find repetitive code tedious.
+Immer makes immutable updates easier for human developers to write by hand 
+(less typing, less repetitive code).
+But AI agents are already very good at writing and testing pure, immutable classes. 
+And while writing these methods requires some extra code, 
+an agent only needs to write them once.
 
 For an AI agent, writing a few extra methods is a small price to pay for encapsulation,
 predictable behavior, and business rules that are enforced automatically.
 
 In fact, encapsulation can make the agent's job easier. An agent writing a new action can
-simply call `account.transfer(details)` without having to understand how balances,
+simply call `user.transfer(details)` without having to understand how balances,
 currencies and fees are handled internally.
 
 <hr></hr>
