@@ -2,7 +2,7 @@
 sidebar_position: 4.25
 ---
 
-# Logging out and switching accounts
+# Logging out
 
 Suppose Alice starts loading her orders, signs out, and hands the device to Bob.
 Alice's request might finish after Bob signs in. Replacing the state alone would let the
