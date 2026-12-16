@@ -22,6 +22,9 @@ run `npx eslint .` to check your project. Running `tsc` alone skips these checks
 - `store-in-selector` **error** — A selector or wait condition dispatches an action or reads state from outside its parameter.
   This helps prevent repeated side effects and decisions based on stale state.
 
+- `no-fetch-in-component-or-hook` **opt-in** — A component or custom hook makes a direct `fetch` or Axios request, including in an effect or event handler.
+  Move the request to an action or a service it calls so components share the same loading, retry and error handling.
+
 - `dispatch-in-render` — A component dispatches an action during render, which can cause an infinite loop.
   This prevents a render from repeatedly sending the same request or applying the same update.
 

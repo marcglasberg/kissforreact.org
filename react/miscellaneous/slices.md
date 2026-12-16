@@ -528,19 +528,26 @@ class DuplicatePortfolio extends PortfolioAction {
 
 ## Why slices may not be necessary
 
-As explained, the idea behind slices is that your store
-can become tougher to maintain as you add more features.
+Should you split your state into smaller classes as your app grows? **Yes.**
 
-However, with Kiss, your state naturally stays simple enough
-that it won't get tougher to maintain.
-That's specially true if your state is made
-of [classes](../tutorial/creating-the-state)
-or [objects with functions](../tutorial/plain-javascript-obj#state-as-objects-with-functions).
+Does each class need its own slice? **No.**
 
-However, if your state is made
-of simple [value objects](../tutorial/plain-javascript-obj#state-as-value-objects),
-then it's possible things get more complex with time,
-and at some point you'll want to implement slices.
+**Classes organize your data and business rules.** In the example above,
+`State` contains a `User`, and `User` contains a `Portfolio`. Each class can
+live in its own file. One AI agent can change how `Portfolio` calculates
+its value while another works on `Settings`, without either having to
+edit the top-level `State` class.
+
+**Slices organize how actions update the state.** Suppose several actions
+only change the user. They can all extend `UserAction` and return an updated
+`User` from `reduceSlice()`. The base action takes care of putting that user
+back into `State`. You can introduce this slice without changing any of
+your state classes.
+
+I recommend organizing your state into [smaller classes](../tutorial/creating-the-state)
+from the beginning. You can have hundreds of state classes without a single
+slice. Add a slice when several actions would benefit from sharing the same
+update code.
 
 ## Easy state access without slices
 

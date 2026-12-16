@@ -17,8 +17,8 @@ The app UI contains:
 <Tabs>
 <TabItem value="rw" label="React">
 
-```tsx 
-function AppContent() {
+```tsx title="App.tsx"
+export function App() {
   return (
     <div>
       <h1>Todo List</h1>
@@ -33,8 +33,8 @@ function AppContent() {
 </TabItem>
 <TabItem value="rn" label="React Native">
 
-```tsx 
-function AppContent() {
+```tsx title="App.tsx"
+export function App() {
   return (
     <View>
       <Text>Todo List</Text>

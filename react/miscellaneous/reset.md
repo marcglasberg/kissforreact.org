@@ -4,9 +4,9 @@ sidebar_position: 4.25
 
 # Logging out
 
-Suppose Alice starts loading her orders, signs out, and hands the device to Bob.
-Alice's request might finish after Bob signs in. Replacing the state alone would let the
-old action put Alice's orders into Bob's state.
+Suppose Alice is using a shopping app. She opens her order history, but before the server
+responds, she signs out and hands the device to Bob. Bob signs in. When Alice's request
+finally completes, her orders could appear in Bob's account.
 
 Use `store.reset()` to switch accounts in the **same store**. Kiss ignores results from
 actions dispatched before the reset, removes all store props and replaces the saved state. This works

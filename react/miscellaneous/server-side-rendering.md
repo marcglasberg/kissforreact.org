@@ -472,7 +472,7 @@ kept by the `ClassPersistor` in `localStorage`: after a reload, the filter is re
 server's todos are merged on top of it. The state is made of classes (`State`, `TodoList`,
 `TodoItem`), so it shows what a class-based state needs with SSR: the todos travel as plain
 JSON and are rebuilt into classes by the `mergeServerState` option, and the classes declare
-[a stable `typeName`](./persistor#class-names-and-minification) for `ClassPersistor`.
+[a stable `typeName`](./persistor#minification) for `ClassPersistor`.
 
 ## Which state belongs in the store?
 

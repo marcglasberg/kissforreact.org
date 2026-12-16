@@ -28,7 +28,7 @@ const persistor = new TodoPersistor(
   async (serialized: string) =>
     window.localStorage.setItem("kiss-todo-state", serialized),
   async () => window.localStorage.removeItem("kiss-todo-state"),
-  [State, TodoList, TodoItem, Filter]
+  [State, TodoList, TodoItem]
 );
 
 let userExceptionDialog: ShowUserException = (exception, _count, next) => {
