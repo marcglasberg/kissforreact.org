@@ -195,9 +195,11 @@ After the save attempt, Kiss removes all props and waits for their cleanup
 before closing the dependencies and then the configuration. If saving or cleanup
 fails, Kiss reports the error and continues. The promise resolves even if the save fails.
 
-If the app only goes into the background, use `await store.persistAndPausePersistor()`
-to save changes and keep the store open. Call `store.resumePersistor()` when the app
-returns to the foreground.
+Don't call `store.shutdown()` just because the app goes into the background (on mobile) 
+or the user switches tabs (on the web). The store may still be needed.
+
+For details on when to save the state and when to shut down the store, see
+[Web](./persistor#web) and [React Native](./persistor#react-native).
 
 The store also implements `[Symbol.dispose]` and `[Symbol.asyncDispose]`, so you can use
 TypeScript's explicit resource management, which disposes the store at the end of the block:
