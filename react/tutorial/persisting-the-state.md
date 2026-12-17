@@ -7,100 +7,48 @@ import TabItem from '@theme/TabItem';
 
 # Persisting the state
 
-Finally, let's add a **persistor** to save the state to the local device disk.
-This is done during the store creation:
+Finally, let's save the todo list on the user's device so they can close the app
+and reopen it later without losing their todos.
 
-```tsx          
-const store = createStore<State>({  
-  initialState: State.initialState,
-  showUserException: userExceptionDialog,
-  persistor: persistor, // Here!
-});        
-```
-
-The saved state is loaded when the store is created. Until it finishes loading,
-the store state is the `initialState`. Dispatching an action before that throws an error,
-since the saved state would overwrite its changes. If you need to dispatch actions when the app
-starts, first wait with `await store.ready()`.
-
-In components, use the `useIsStoreReady()` hook to show a loading state and disable buttons
-until the store is ready:
-
-```tsx
-const isReady = useIsStoreReady();
-if (!isReady) return <CircularProgress />;
-```
-
-Read more in [Persistor](../miscellaneous/persistor#waiting-for-the-store-to-be-ready).
-
-You can implement your own persistor, as long as it follows the abstract `Persistor` interface,
-provided by Kiss.
-
-Adding a persistor allows the user to reload the page,
-or close the browser and reopen it later, without losing the todo list.
+You can implement your own persistor, as long as it follows the abstract `Persistor` 
+interface, provided by Kiss.
 
 ## ClassPersistor
 
 Kiss comes out of the box with the `ClassPersistor` that implements the `Persistor`
-interface. It serializes ES6 classes out of the box,
-and it will persist the whole state of your application.
+interface. It saves the entire state and uses the built-in
+[Serializer](../miscellaneous/serializer) to restore our class instances and their methods.
 
-To use it, you must provide:
-
-* `loadSerialized`: a function that returns the serialized state.
-* `saveSerialized`: a function that saves the serialized state.
-* `deleteSerialized`: a function that deletes the serialized state.
-* `classesToSerialize`: an array of all the _custom_ classes that are part of your state.
-
-Add a [stable name](../miscellaneous/persistor#class-names-and-minification) to
+Add a [stable name](../miscellaneous/persistor#minification) to
 each of `State`, `TodoList` and `TodoItem`. For example, add
 `static readonly typeName = 'TodoItem';` inside `TodoItem`.
 
-In more detail, here's the `ClassPersistor` constructor signature:
-
-```tsx
-constructor(
-
-  // Returns the serialized state.
-  // It should return a Promise that resolves to the serialized state, 
-  // or to null if the state is not yet persisted.
-  public loadSerialized: () => Promise<string | null>,
-    
-  // Saves the given serialized state. 
-  // It should return a Promise that resolves when the state is saved.    
-  public saveSerialized: (serialized: string) => Promise<void>,
-    
-  // Deletes the serialized state. 
-  // It should return a Promise that resolves when the state is deleted.
-  public deleteSerialized: () => Promise<void>,
-    
-  // List here all the custom classes that are part of your state, directly 
-  // or indirectly. Note: You don't need to list native JavaScript classes. 
-  public classesToSerialize: Array<ClassOrEnum>
-)
-```
-
-<br></br>
-
-For our _Todo List_ app, this is the complete code:
+In the app's entry point, import `ClassPersistor` from `kiss-for-react` and
+`State`, `TodoList` and `TodoItem` from your state file.
+Create the persistor before you create the store:
 
 <Tabs>
 <TabItem value="rw" label="React">
 
-```tsx 
-let persistor = new ClassPersistor<State>(
+```tsx
+// Save each change so you can reload the page immediately.
+class TodoPersistor extends ClassPersistor<State> {
+  get throttle() { return null; }
+}
+
+const persistor = new TodoPersistor(
 
   // loadSerialized
   async () => window.localStorage.getItem('state'),
-  
+
   // saveSerialized
   async (serialized: string) => window.localStorage.setItem('state', serialized),
-  
+
   // deleteSerialized
   async () => window.localStorage.removeItem('state'),
-  
+
   // classesToSerialize
-  [State, TodoList, TodoItem, Filter]
+  [State, TodoList, TodoItem]
 );
 ```
 
@@ -108,26 +56,58 @@ let persistor = new ClassPersistor<State>(
 <TabItem value="rn" label="React Native">
 
 ```tsx
-let persistor = new ClassPersistor<State>(
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const persistor = new ClassPersistor<State>(
 
   // loadSerialized
-  async () => await AsyncStorage.getItem('state'),
-  
+  async () => AsyncStorage.getItem('state'),
+
   // saveSerialized
-  async (serialized) => await AsyncStorage.setItem('state', serialized),
-  
+  async (serialized) => AsyncStorage.setItem('state', serialized),
+
   // deleteSerialized
-  async () => await AsyncStorage.removeItem('state'),
-  
+  async () => AsyncStorage.removeItem('state'),
+
   // classesToSerialize
-  [State, TodoList, TodoItem, Filter] 
+  [State, TodoList, TodoItem]
 );
 ```
 
 </TabItem>
 </Tabs>
 
-<br></br>
+## Wait for the store before rendering
+
+Pass the persistor to `createStore`. Kiss loads the saved state automatically.
+On the web, replace the store creation and rendering code in `main.tsx` with the
+following function and call it once, after defining `persistor` and `userExceptionDialog`.
+
+```tsx title="main.tsx"
+async function startApp() {
+  const store = createStore<State>({
+    initialState: State.initialState,
+    showUserException: userExceptionDialog,
+    persistor,
+  });
+
+  await store.ready(); // Waits until the persisted state is loaded
+
+  const root = createRoot(document.getElementById('root')!);
+  root.render(
+    <React.StrictMode>
+      <StoreProvider store={store}>
+        <App />
+      </StoreProvider>
+    </React.StrictMode>
+  );
+}
+
+startApp();
+```
+
+By waiting for `store.ready()` before rendering, we can use the saved state
+as soon as `App` mounts.
 
 ## Try it yourself
 
@@ -136,31 +116,4 @@ You should see the same items and their completed status.
 
 <KissExample name="todo-persistence" />
 
-## Implementing your own serializer
-
-If instead of using the provided `ClassPersistor` you decide to implement your own 
-serializer, the following information may be useful for you.
-
-In JavaScript there are two types of objects:
-
-* Plain (literal) objects - Instances of the `Object` class.
-  Sometimes they are called literal objects, when created via the `{}` notation.
-
-* Class (constructor) objects - Instances of classes with own defined constructor,
-  properties and methods. Usually you define them via class notation.
-
-If you are loading a JSON from your backend, after you `JSON.parse()` it,
-you have a plain JavaScript object, not an instance of a class.
-
-These packages will help you transform plain JavaScript objects into ES6 classes: 
-
-* [esserializer](https://www.npmjs.com/package/esserializer) - The `ClassPersistor` uses an adapted
-  copy of this package, which is included in Kiss. ESSerializer is a JavaScript serialization and deserialization utility,
-  that helps you serialize classes to JSON, and then deserialize them back to class objects,
-  with all properties and methods, recursively. No eval is used, which means it doesn't introduce
-  any security risks.
-
-* [class-transformer](https://www.npmjs.com/package/class-transformer) - Allows you to transform
-  plain JavaScript objects into some class object and versa, and also serialize and deserialize
-  them.  
-
+Learn more about [Persistor](../miscellaneous/persistor).

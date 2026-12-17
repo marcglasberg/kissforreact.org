@@ -9,54 +9,58 @@ import TabItem from '@theme/TabItem';
 
 We'll create a simple _Todo List_ app, with a list of todos and a button to add a new todo.
 
-It's the kind of code an AI agent writes with Kiss. Type along if you like, but the goal is
-that you can read each piece, and know why it's there.
-
-Start by declaring `App` as the root React component:
+Create the Kiss **store** in the app's entry point. Wrap `App` in a
+`StoreProvider` so all its components can access the store.
+We'll define `State` later.
 
 <Tabs>
 <TabItem value="rw" label="React">
 
 ```tsx title="main.tsx"
-import React from 'react'
-import { createRoot } from 'react-dom/client'
-import { App } from './App'
-
-const container = document.getElementById('root');
-const root = createRoot(container!);
-root.render(<React.StrictMode><App/></React.StrictMode>);
-```
-
-</TabItem>
-<TabItem value="rn" label="React Native">
-
-```tsx title="index.js"
-import { AppRegistry } from 'react-native';
-import { App } from './src/App';
-
-AppRegistry.registerComponent("TodoAppReactNative", () => App);
-```
-
-</TabItem>
-</Tabs>
-
-<br></br>
-
-We then create the Kiss **store**, and make it available:
-
-```tsx title="App.tsx"
-import React from "react";
+import React from 'react';
+import { createRoot } from 'react-dom/client';
 import { createStore, StoreProvider } from 'kiss-for-react';
+import { App } from './App';
+import { State } from './State';
 
 const store = createStore<State>({
   initialState: State.initialState,
 });
 
-export const App: React.FC = () => {
+const root = createRoot(document.getElementById('root')!);
+root.render(
+  <React.StrictMode>
+    <StoreProvider store={store}>
+      <App />
+    </StoreProvider>
+  </React.StrictMode>
+);
+```
+
+</TabItem>
+<TabItem value="rn" label="React Native">
+
+```jsx title="index.js"
+import React from 'react';
+import { AppRegistry } from 'react-native';
+import { createStore, StoreProvider } from 'kiss-for-react';
+import { App } from './src/App';
+import { State } from './src/State';
+
+const store = createStore({
+  initialState: State.initialState,
+});
+
+function Root() {
   return (
     <StoreProvider store={store}>
-      <AppContent />
+      <App />
     </StoreProvider>
   );
 }
+
+AppRegistry.registerComponent('TodoAppReactNative', () => Root);
 ```
+
+</TabItem>
+</Tabs>

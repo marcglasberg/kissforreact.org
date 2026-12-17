@@ -46,8 +46,9 @@ class State {
 
 const state = new State([new TodoItem('Buy milk')]);
 
-const json = Serializer.serialize(state);
-const restored: State = Serializer.deserialize(json, [State, TodoItem]);
+const serializer = new Serializer([State, TodoItem]);
+const json = serializer.serialize(state);
+const restored: State = serializer.deserialize(json);
 
 const todo = restored.todos[0];
 console.log(todo instanceof TodoItem); // true
@@ -55,7 +56,7 @@ console.log(todo.text); // 'Buy milk'
 console.log(todo.toggleCompleted().completed); // true
 ```
 
-`Serializer.serialize(state)` returns a JSON string you can save directly.
+`serializer.serialize(state)` returns a JSON string you can save directly.
 You don't need to register anything to save it.
 
 For [server-side rendering](./server-side-rendering#the-state-travels-as-json),
@@ -70,29 +71,33 @@ example above, Kiss needs both `State` and `TodoItem` because the array inside
 If you use [`ClassPersistor`](./persistor#classpersistor), list all the custom classes
 your state can contain in `classesToSerialize`. Kiss handles registration for you.
 
-If you call `Serializer.deserialize()` yourself, you have two choices.
+If you call `serializer.deserialize()` yourself, you have two choices.
 
-* **For one call**, pass the classes as the second argument, as in
-  `Serializer.deserialize(json, [State, TodoItem])`.
-* **For all later calls**, register the classes once when your app starts.
-  Then you can omit the list when you read the data.
+* **For one call**, use `new Serializer([State, TodoItem]).deserialize(json)`
+  or pass extra classes as the second argument to `serializer.deserialize()`.
+* **For all later calls**, register the classes on the same serializer.
+  You can supply them in the constructor or add them later.
 
 ```ts
-Serializer.registerClasses([State, TodoItem]);
-
-const savedState: State = Serializer.deserialize(json);
+const serializer = new Serializer([State]);
+serializer.registerClasses([TodoItem]);
+const savedState: State = serializer.deserialize(json);
 ```
 
-For a single class, use `Serializer.registerClasses([TodoItem])`.
-In tests, `Serializer.clearRegisteredClasses()` clears all registrations,
-including those made by `ClassPersistor`.
+You can register the same class more than once. If two different classes share
+a saved name, `registerClasses()` fails with a `StoreException`.
+`deserialize()` also checks the classes you pass against one another and
+against the registered classes.
+
+Each serializer has its own list of classes. `serializer.clearRegisteredClasses()`
+clears only that list, including the classes passed to the constructor.
 
 ## Stable class names
 
 The **saved name** tells Kiss what to write in the JSON. The **class list**
 tells Kiss which class to create when it reads that name.
 
-[`ClassPersistor`](./persistor#class-names-and-minification) requires a stable
+[`ClassPersistor`](./persistor#minification) requires a stable
 name for each custom class. If you use `Serializer` directly, you can omit the
 name. Kiss then uses the JavaScript class name, which can change when you
 rename a class or your build tools shorten its name.
@@ -122,7 +127,7 @@ class Task {
 ```
 
 Both versions save `Task` objects as `'TodoItem'`. To read the old JSON,
-pass `Task` to `Serializer.deserialize(json, [State, Task])`.
+use `new Serializer([State, Task]).deserialize(json)`.
 
 Give each class, including each subclass, a unique, nonempty name.
 Names starting with `@` are reserved for built-in types.
@@ -142,8 +147,9 @@ For example, if you save a `Map` of todos, only `TodoItem` needs to be on the li
 
 ```ts
 const todos = new Map([['first', new TodoItem('Buy milk')]]);
-const saved = Serializer.serialize(todos);
-const byId: Map<string, TodoItem> = Serializer.deserialize(saved, [TodoItem]);
+const serializer = new Serializer([TodoItem]);
+const saved = serializer.serialize(todos);
+const byId: Map<string, TodoItem> = serializer.deserialize(saved);
 
 console.log(byId.get('first') instanceof TodoItem); // true
 ```
@@ -159,14 +165,15 @@ Pass the options as the second argument to `serialize()`.
 ```ts
 const draft = { text: '  Buy milk  ', message: 'Saving...' };
 
-const savedDraft = Serializer.serialize(draft, {
+const serializer = new Serializer();
+const savedDraft = serializer.serialize(draft, {
   ignoreProperties: ['message'],
   interceptProperties: {
     text: (value: string) => value.trim(),
   },
 });
 
-console.log(Serializer.deserialize(savedDraft)); // { text: 'Buy milk' }
+console.log(serializer.deserialize(savedDraft)); // { text: 'Buy milk' }
 console.log(draft.text); // '  Buy milk  '
 ```
 
@@ -180,9 +187,10 @@ Pass the options as the third argument to `deserialize()`. Use `[]` for the
 class list if you have no custom classes to supply.
 
 ```ts
-const envelope = Serializer.serialize({ id: 1, data: { count: 3 } });
+const serializer = new Serializer();
+const envelope = serializer.serialize({ id: 1, data: { count: 3 } });
 
-const result = Serializer.deserialize(envelope, [], {
+const result = serializer.deserialize(envelope, [], {
   rawProperties: ['data'],
 });
 
@@ -204,12 +212,14 @@ These options and the options for `serialize()` apply only to the **top-level ob
 
 ## Limits and errors
 
-* Circular references cause an error. If two fields point to the same object,
+* Circular references cause a `StoreException`. If two fields point to the same object,
   Kiss restores two separate copies.
 * Kiss skips fields that hold functions or symbols. It also skips symbol keys
   and JavaScript private fields such as `#password`.
 * Kiss can't save a `Promise`, `WeakMap` or `WeakSet`. Saving a function or symbol
-  on its own or as an array item also throws an error.
-* `deserialize()` throws if the JSON is invalid or a saved class is missing.
+  on its own or as an array item also throws a `StoreException`.
+* `deserialize()` throws a `SyntaxError` for invalid JSON and a `StoreException`
+  for an unknown built-in type or a missing class.
   A TypeScript annotation like `: State` doesn't check the saved data. If you
-  change the fields in a class, you may need to update old data when you read it.
+  change the fields in a class, you may need to [migrate old data](./state-migrations)
+  when you read it.

@@ -24,82 +24,78 @@ change goes to the server. It's covered at the end of the docs, in
 ## Tutorial code
 
 As a reference, the following is the full code of the web app we built in this tutorial,
-fully commented, in files `index.tsx`, `App.tsx`, `styles.css` and `State.ts`.
+fully commented, in files `main.tsx`, `App.tsx`, `styles.css` and `State.ts`.
 
 Note all components and actions are in `App.tsx`,
 and all state types are in `State.ts`,
 just to make it easier for you to read the code.
-In a real app they would be split it into multiple files.
+In a real app they would be split into multiple files.
 
-```tsx title="index.tsx"
-import React from "react";
-import ReactDOM from "react-dom/client";
-import App from "./App";
+```tsx title="main.tsx"
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { ClassPersistor, createStore, StoreProvider, type ShowUserException } from 'kiss-for-react';
+import { App } from './App';
+import { State, TodoList, TodoItem } from './State';
 
-const rootElement = document.getElementById("root")!;
-const root = ReactDOM.createRoot(rootElement);
+// Save each change so you can reload the page immediately.
+class TodoPersistor extends ClassPersistor<State> {
+  get throttle() { return null; }
+}
 
-root.render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
+const persistor = new TodoPersistor(
+  async () => window.localStorage.getItem("state"),
+  async (serialized: string) => window.localStorage.setItem("state", serialized),
+  async () => window.localStorage.removeItem("state"),
+  [State, TodoList, TodoItem]
 );
+
+// Sets up a dialog to show user exceptions thrown by actions.
+const userExceptionDialog: ShowUserException = (exception, count, next) => {
+
+  let message = exception.title
+    ? `${exception.title} - ${exception.message}`
+    : exception.message;
+
+  // Opens a browser dialog with the exception message.
+  window.alert(message);
+
+  // Goes to the next error in the queue, if any.
+  next();
+};
+
+async function startApp() {
+  const store = createStore<State>({
+    initialState: State.initialState,
+    showUserException: userExceptionDialog,
+    persistor,
+  });
+
+  await store.ready();
+
+  const root = createRoot(document.getElementById('root')!);
+  root.render(
+    <React.StrictMode>
+      <StoreProvider store={store}>
+        <App />
+      </StoreProvider>
+    </React.StrictMode>
+  );
+}
+
+startApp();
 ```
 
 ```tsx title="App.tsx"
 import "./styles.css";
-import React from "react";
-import { useEffect, useState } from "react";
-import { createStore, StoreProvider, KissAction } from "kiss-for-react";
-import { ShowUserException, ClassPersistor } from "kiss-for-react";
-import { useSelect, useStore, useIsWaiting } from "kiss-for-react";
+import React, { useState } from "react";
+import { KissAction, useSelect, useStore, useIsWaiting } from "kiss-for-react";
 import { useIsFailed, useExceptionFor } from "kiss-for-react";
 import { useClearExceptionFor, UserException } from "kiss-for-react";
-import { useIsStoreReady } from "kiss-for-react";
 import { State, TodoList, TodoItem, Filter } from "./State";
-
-// Allows the user to reload the page without losing the todo list.
-let persistor = new ClassPersistor<State>(
-  async () => window.localStorage.getItem("state"),
-  async (serialized: string) => window.localStorage.setItem("state", serialized),
-  async () => window.localStorage.removeItem("state"),
-  [State, TodoList, TodoItem, Filter]
-);
-
-// Sets up a dialog to show user exceptions thrown by actions.
-let userExceptionDialog: ShowUserException = (exception, count, next) => {
-  
-  let message = exception.title
-    ? `${exception.title} - ${exception.message}`
-    : exception.message;
-    
-  // Opens a browser dialog with the exception message.  
-  window.alert(message);
-  
-  // Goes to the next error in the queu, if any.
-  next();
-};
-
-// We declare the store with its initial state etc.
-// The store starts with the initial state, and then the persistor loads the saved state.
-// Until then, the store is not ready, and no actions can be dispatched.
-const store = createStore<State>({
-  initialState: State.initialState,
-  showUserException: userExceptionDialog,
-  persistor: persistor,
-});
 
 // Base `Action` class, to simplify declaring actions.
 abstract class Action extends KissAction<State> {}
-
-// We wrap the component tree with a `StoreProvider`.
-export default function App() {
-  return (
-    <StoreProvider store={store}>
-      <AppContent />
-    </StoreProvider>
-  );
-}
 
 // The app is composed of: 
 // - A title
@@ -108,7 +104,7 @@ export default function App() {
 // - Buttons to remove all and remove completed items
 // - A button to add a random item
 // - A filter button to show all, active, or completed items
-function AppContent() {
+export function App() {
   return (
     <div className="app">
       <h1>Todo List</h1> 
@@ -139,13 +135,7 @@ function TodoInput() {
   // Hook to clear the error message, when the user types something new.
   const clearExceptionFor = useClearExceptionFor();
 
-  // Hook to check if the store finished loading the saved state.
-  // Actions can't be dispatched before that.
-  const isReady = useIsStoreReady();
-                    
-  async function processInput(text: string) {  
-    if (!isReady) return;
-
+  async function processInput(text: string) {
     // Add a todo item with the given text.
     const status = await store.dispatchAndWait(new AddTodoAction(text));
     
@@ -171,7 +161,7 @@ function TodoInput() {
         }}
       />
 
-      <button onClick={() => processInput(inputText)} disabled={!isReady}>
+      <button onClick={() => processInput(inputText)}>
         Add
       </button>
       <div className="errorText">{isFailed && errorText}</div>
@@ -184,10 +174,6 @@ function ListOfTodos() {
 
   // Hook to get the list of all todo items from the state.
   const todoItems = useSelect((state: State) => state.todoList.items);
-
-  // While the saved state is loading, the list is still empty. Show it's loading.
-  const isReady = useIsStoreReady();
-  if (!isReady) return <div className="listOfTodos">Loading...</div>;
 
   return (
     <div className="listOfTodos">
@@ -228,15 +214,13 @@ function RemoveAllButton() {
   // Hook to access the store.
   const store = useStore();
   
-  // The button is disabled when there are no items, or the store is not ready.
+  // The button is disabled when there are no items.
   const isEmpty = useSelect((state: State) => state.todoList.isEmpty());
-  const isReady = useIsStoreReady();
-  const isDisabled = isEmpty || !isReady;
 
   return (
     <button
       onClick={() => store.dispatch(new RemoveAllTodosAction())}
-      disabled={isDisabled}
+      disabled={isEmpty}
     >
       Remove All
     </button>
@@ -249,18 +233,15 @@ function RemoveCompletedButton() {
   // Hook to access the store.
   const store = useStore();
   
-  // The button is disabled when there are no completed items,
-  // or the store is not ready.
+  // The button is disabled when there are no completed items.
   const noneCompleted = useSelect(
     (state: State) => state.todoList.countCompleted() === 0
   );
-  const isReady = useIsStoreReady();
-  const isDisabled = noneCompleted || !isReady;
 
   return (
     <button
       onClick={() => store.dispatch(new RemoveCompletedTodosAction())}
-      disabled={isDisabled}
+      disabled={noneCompleted}
     >
       Remove Completed
     </button>
@@ -277,14 +258,8 @@ function FilterButton() {
   // Hook to get the current filter from the state.
   const filter = useSelect((state: State) => state.filter);
 
-  // The button is disabled while the store is not ready.
-  const isReady = useIsStoreReady();
-
   return (
-    <button 
-      onClick={() => { store.dispatch(new NextFilterAction()); }}
-      disabled={!isReady}
-    >
+    <button onClick={() => store.dispatch(new NextFilterAction())}>
       {filter}
     </button>
   );
@@ -362,13 +337,10 @@ function AddRandomTodoButton() {
   // Hook to check if the given action is currently loading.
   const isLoading = useIsWaiting(AddRandomTodoAction);
 
-  // The button is disabled while the store is not ready.
-  const isReady = useIsStoreReady();
-
   return (
     <button
       onClick={() => store.dispatch(new AddRandomTodoAction())}
-      disabled={isLoading || !isReady}
+      disabled={isLoading}
     >
       {isLoading ? "Loading..." : "Add Random Todo"}
     </button>

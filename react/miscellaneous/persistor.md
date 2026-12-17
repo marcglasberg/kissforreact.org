@@ -7,9 +7,9 @@ import TabItem from '@theme/TabItem';
 
 # Persistor
 
-The **persistor** allows you to save the store's state to the local device disk.
+The **persistor** allows you to save the store's state on the local device.
 
-- In the **web**, it allows the user to reload the page,
+- On the **web**, it allows the user to reload the page,
   or close the browser and reopen it later, without losing the previous state.
 
 - In **React Native**, it allows the user to kill the app and reopen it later,
@@ -17,7 +17,7 @@ The **persistor** allows you to save the store's state to the local device disk.
 
 ## Setup
 
-You must set up your persistor during the store creation:
+You must set up your persistor when you create the store:
 
 ```tsx          
 const store = createStore<State>({  
@@ -26,20 +26,24 @@ const store = createStore<State>({
 });        
 ```
 
-Don't read the saved state yourself. Kiss reads it for you, once, when the store is created.
-Reading takes some time, so the store starts with the `initialState`, and then the saved state
+Don't read the saved state yourself. Kiss reads it for you, once, when the store is
+created.
+Reading takes some time, so the store starts with the `initialState`, and then the saved
+state
 replaces it as soon as it's loaded.
 
 ## Waiting for the store to be ready
 
-Your UI can use the `initialState` while the saved state loads.
-For example, if some information is missing from the initial state,
-the UI can show a loading indicator in its place.
+Reading the saved state from the local device is usually very fast, especially for small
+states. In most apps, you can simply **wait for the store to be ready before rendering
+your app**.
 
-However, **you can't change the state before the saved state is loaded**, because it would
+Note you can't change the state before the saved state is loaded, because it would
 overwrite your changes. For this reason, dispatching an action before the store is ready
-throws a `StoreException`. Use `await store.ready()` to wait until the store has loaded the
-saved state, and only then dispatch the actions that start your app:
+throws a `StoreException`. Use `await store.ready()` to wait until the store has loaded
+the
+saved state, and only then dispatch the actions that start your app and render it.
+For example, in React on the web:
 
 ```tsx
 const store = createStore<State>({
@@ -49,76 +53,91 @@ const store = createStore<State>({
 
 await store.ready();
 store.dispatch(new InitAppAction());
+
+createRoot(document.getElementById('root')!).render(
+  <StoreProvider store={store}>
+    <App />
+  </StoreProvider>
+);
 ```
+
+This way, none of your components need to check if the store is ready.
 
 A few things to know about `store.ready()`:
 
-* It never fails. If reading the saved state fails, the error is reported
-  (see [Persistence errors](#persistence-errors)) and the store keeps the initial state.
+* It never fails. If reading the saved state fails, Kiss waits for
+  [recovery](#recovering-the-saved-state). If recovery fails, Kiss reports the
+  error and the store keeps the initial state.
 
 * You can call it as many times as you want, from different places.
   It doesn't read the saved state again.
 
 * If the store has no persistor, it's ready right away.
 
-* In the future, other things the store needs to do at startup may also be waited for here.
-
 ## useIsStoreReady
 
-In your components, use the `useIsStoreReady` hook to know if the store is ready.
+If you expect the saved state to take a long time to load
+and you want to show a splash screen while you wait,
+you can **render right away** and use the `useIsStoreReady` hook instead.
 It returns `false` while the saved state is loading, and `true` after that.
 The component re-renders when the store becomes ready.
 
-Use it to show a loading state, and to disable the buttons that dispatch actions,
-since dispatching before the store is ready throws:
+Use `store.ready().then(...)` right after creating the store. This way, only the
+dispatch of `InitAppAction` waits for the store to be ready:
 
 ```tsx
-function TodoList() {
+const store = createStore<State>({
+  initialState: State.initialState,
+  persistor: persistor,
+});
+
+store.ready().then(() => store.dispatch(new InitAppAction()));
+
+createRoot(document.getElementById('root')!).render(
+  <StoreProvider store={store}>
+    <App />
+  </StoreProvider>
+);
+```
+
+In the UI, you only need to check once, in `App`, just inside the `StoreProvider`:
+
+```tsx
+function App() {
   const isReady = useIsStoreReady();
-  const items = useSelect((state: State) => state.todoList.items);
+  if (!isReady) return <SplashScreen />;
 
-  // Before the store is ready, the list is empty. Show it's loading, instead of "No todos".
-  if (!isReady) return <CircularProgress />;
-  ...
-}
-
-function AddRandomTodoButton() {
-  const isReady = useIsStoreReady();
-  const dispatch = useDispatch();
-
-  return (
-    <Button disabled={!isReady} onClick={() => dispatch(new AddRandomTodoAction())}>
-      Add Random Todo
-    </Button>
-  );
+  return <AppNavigator />;
 }
 ```
 
-You don't always need it. Sometimes the initial state already tells you the app is still
-loading. But note that when there is no saved state yet (for example, the first time the app
-runs), the store stays with the initial state even after it's ready. Only `useIsStoreReady`
-can tell these two cases apart.
+If you want to show parts of your app right away instead of showing a splash screen, your
+UI can use the `initialState` while the saved state loads. For example, if some
+information is missing from the initial state, the UI can show a loading indicator in its
+place. A todo list could show "Loading..." instead of "No todos". You can also use
+`useIsStoreReady` to disable the buttons that dispatch actions, since dispatching before
+the store is ready throws.
 
-If the store has no persistor, `useIsStoreReady` is always `true`.
+> Note: If the store has no persistor, `useIsStoreReady` is always `true`.
 
-Let's first see how to implement your own persistor,
-and then let's see how to use the `ClassPersistor` that comes out of the box with Kiss.
+Now, let's see how to implement your own persistor,
+and then how to use the simplified `ClassPersistor` that comes out of the box with Kiss.
 
 ## Implementation
 
 All a persistor needs to do is to extend the abstract `Persistor` class.
 This class is shown below, with its three functions that must be
 implemented: `readState`, `deleteState` and `persistDifference`.
-You may also override `saveInitialState`, `throttle` and `wrapError`.
+You may also override `recoverState`, `saveInitialState`, `throttle` and `wrapError`.
 
 Read the comments in the code below to understand what each function should do.
 
 ```tsx
 export abstract class Persistor<St> {
  
-  // Function `readState` should read/load the saved state from the 
-  // persistence. It will be called only once per run, when the app  
-  // starts, during the store creation.
+  // The `readState` function should load the saved state from storage.
+  // It will be called only once per run, when the store is created
+  // at app startup.
   //
   // - If the state is not yet saved (first app run), `readState`  
   //   should return `null`.
@@ -129,23 +148,22 @@ export abstract class Persistor<St> {
   // - If the saved state is corrupted but can be fixed, `readState`   
   //   should save the fixed state and then return it.
   //
-  // - If the saved state is corrupted and cannot be fixed, or some  
-  //   other serious error occurs while reading the state, `readState`   
-  //   should thrown an error, with an appropriate error message.
-  //
-  // Note: If an error is thrown by `readState`, Kiss will log  
-  // it with `Store.log()`, and give it to the store's `errorObserver` 
-  // (with a `null` action). The saved state is then deleted, and the
-  // initial-state is saved instead.
+  // If `readState` throws at startup, Kiss calls `recoverState(error)`.
+  // Returning `null` from `readState` skips recovery.
   abstract readState(): Promise<St | null>;
 
-  // Function `deleteState` should delete/remove the saved state from 
-  // the persistence.    
+  // Return the recovered state and Kiss will save it for you.
+  // If you return null or throw, Kiss tries to delete the saved state
+  // and save the initial state.
+  async recoverState(error: any): Promise<St | null> {
+    return null;
+  }
+
+  // The `deleteState` function should delete the saved state from storage.
   abstract deleteState(): Promise<void>;
 
-  // Function `persistDifference` should save the new state to the 
-  // persistence, and return a `Promise` that completes only after 
-  // it is persisted.
+  // The `persistDifference` function should save the new state to storage
+  // and return a `Promise` that resolves only after the state is saved.
   //
   // This new state is provided to the function as a parameter 
   // called `newState`. For simpler apps where your state is small, 
@@ -163,8 +181,8 @@ export abstract class Persistor<St> {
     newState: St
   ): Promise<void>;
 
-  // Function `saveInitialState` should save the given `state` to the 
-  // persistence, replacing any previous state that was saved.  
+  // The `saveInitialState` function should save the given `state` to storage,
+  // replacing any previously saved state.
   // By default, it calls `persistDifference(null, state)`.
   saveInitialState(state: St): Promise<void> {
     return this.persistDifference(null, state);
@@ -190,37 +208,57 @@ export abstract class Persistor<St> {
 
 Kiss will call these functions at the right time, so you don't need to worry about it:
 
-* When the app opens, Kiss will call `readState()` to get the last state that was persisted.
+* When the app opens, Kiss will call `readState()` to get the last state that was
+  persisted.
 
-* In case there is no persisted, state yet (first time the app is opened), the `saveInitialState()`
-  function will be called to persist the initial state.
+* If there is no persisted state yet (the first time the app is opened), the
+  `saveInitialState()` function will be called to persist the initial state.
 
-* In case there is a persisted state, but it's corrupted (reading the state fails with an error),
-  then `deleteState()` will be called first to delete the corrupted state,
-  and then `saveInitialState()` will be called to persist the initial state.
+* If `readState()` throws at startup, Kiss calls `recoverState(error)`. If it returns
+  a state, Kiss calls `saveInitialState()` with that state. Only if recovery fails
+  does Kiss call `deleteState()` and then `saveInitialState()` with the initial state.
 
-* In case the persisted state read with `readState()` is valid, this will become the current store
-  state. At this point, `store.ready()` resolves (it also resolves in the other cases above,
-  after the initial state is saved).
+* In case the persisted state read with `readState()` is valid, this will become the
+  current store state. At this point, `store.ready()` resolves (it also resolves in the
+  other cases above, after the initial state is saved).
 
 * From this moment on, every time the state changes, Kiss will schedule a call to
-  the `persistDifference()` function. This function will not be called more than once each 2
-  seconds, which is the default throttle interval. You can change it by overriding the `throttle`
-  property (return `null` or zero if you want no throttle, and the state will save as soon as it changes).
+  the `persistDifference()` function. This function will not be called more than once
+  every
+  2 seconds, which is the default throttle interval. You can change it by overriding the
+  `throttle` property (return `null` or zero if you want no throttle, and the state will
+  save as soon as it changes).
 
-* In the unlikely case the `persistDifference()` function itself takes more than 2 seconds to
-  execute, the next call will be scheduled only after the current one finishes.
+* In the unlikely case the `persistDifference()` function itself takes more than 2 seconds
+  to execute, the next call will be scheduled only after the current one finishes.
 
-* The `persistDifference()` function receives the last persisted state and the current new state.
-  The simplest way to implement this function is to ignore the `lastPersistedState` parameter,
-  and persist the whole `newState` every time. This is fine for small states, but for larger
-  states you can compare the two states and persist only the difference between them.
+* The `persistDifference()` function receives the last persisted state and the current new
+  state. The simplest way to implement this function is to ignore the `lastPersistedState`
+  parameter, and persist the whole `newState` every time. This is fine for small states,
+  but for larger states you can compare the two states and persist only the difference
+  between them.
 
-* Even if you have a non-zero throttle period, sometimes you may want to save the state immediately,
-  for some reason. You can do that by dispatching the built-in `PersistAction`
-  with `dispatch(new PersistAction());`. This will ignore the throttle period and
-  call `persistDifference()` right away to save the current state. If a save is running,
-  the state is saved as soon as it finishes, still ignoring the throttle period.
+## Saving immediately
+
+To save pending changes immediately, use `store.persist()`. It bypasses the
+throttle without dispatching an action. If the next step depends on the write
+finishing, use `await`:
+
+```ts
+await store.persist();
+```
+
+If a write is already in progress, Kiss waits for it and saves the latest state
+if it changed in the meantime. Automatic saves continue as usual. If the store
+is still loading, `persist()` waits for it to be ready. It does nothing if there's
+no persistor, persistence is paused, the store is shut down or nothing needs saving.
+
+The promise resolves even if saving fails. Kiss reports the error as described
+in [Persistence errors](#persistence-errors).
+
+Use `store.dispatch(new PersistAction())` if you specifically want the save request
+to go through the action system, for example so your `actionObserver` can log it.
+Note `await store.dispatchAndWait(new PersistAction())` waits only for the action. To wait for the write itself, use `await store.persist()`.
 
 ## Persistence errors
 
@@ -228,15 +266,15 @@ Saving the state may fail. For example, the disk may be full, or the storage may
 available. This is what happens:
 
 * If `persistDifference()` throws an error, the state it was trying to save is **not**
-  considered saved. Kiss doesn't retry the save by itself, but the next time the state changes,
-  `persistDifference()` is called again with the newest state. Its `lastPersistedState`
-  parameter will be the last state that was **really** saved, so persistors that save only the
-  difference keep working.
+  considered saved. Kiss doesn't retry the save by itself, but the next time the state
+  changes, `persistDifference()` is called again with the newest state. Its
+  `lastPersistedState` parameter will be the last state that was **really** saved, so
+  persistors that save only the difference keep working.
 
-* The error is first given to the persistor's `wrapError()` function, which you can override.
-  You can return the error unchanged, return a different error, or return `null` to ignore it.
-  For example, you can turn storage errors into a `UserException`, so that the user is told
-  about them:
+* The error is first given to the persistor's `wrapError()` function, which you can
+  override. You can return the error unchanged, return a different error, or return `null`
+  to ignore it. For example, you can turn storage errors into a `UserException`, so that
+  the user is told about them:
 
   ```ts
   wrapError(error: any) {
@@ -249,50 +287,132 @@ available. This is what happens:
 * Then, the error is given to the store's
   [errorObserver](../advanced-actions/errors-thrown-by-actions#error-observer),
   with a `null` action. It returns the error to use: the same error, a different error,
-  or `null` to ignore it. If you didn't define an `errorObserver`, the error is used unaltered.
+  or `null` to ignore it. If you didn't define an `errorObserver`, the error is used
+  unaltered.
 
 * Finally, if the error is a `UserException`, it's shown to the user, just like a
-  `UserException` thrown by an action. Any other error is thrown as an
-  **unhandled promise rejection**, since there is no `dispatch` call to throw it to.
+  `UserException` thrown by an action. Any other error is thrown as an **unhandled promise
+  rejection**, since there is no `dispatch` call to throw it to.
   If you don't want that, return `null` from the `errorObserver`
   (for example, after logging the error).
 
-Errors thrown by `readState()` when the app starts, and by the `deleteState()` and
-`saveInitialState()` that follow it, are logged with `Store.log()`. They don't go through
-`wrapError()`, but then they go to the `errorObserver` and are treated the same way.
+### Recovering the saved state
 
-Sometimes your persistor can deal with a problem by itself, but you still want to let
-the user know about it. In this case, don't throw. Instead, report the error with `addError()`.
-For example, if the saved state is corrupted and you reset it:
+If `readState()` throws at startup, Kiss calls `recoverState(error)` once with
+the original error. Override it to repair the data or restore a backup. For example,
+if your persistor has a `readBackup()` method that returns a state or `null`:
 
 ```ts
-async readState(): Promise<State | null> {
-  try {
-    return await this.read();
-  } catch (error) {
-    await this.deleteState();
-    this.addError(new UserException('Could not read your data, so it was reset.'));
-    return null;
+async recoverState(error: any): Promise<State | null> {
+  const backup = await this.readBackup();
+  if (backup !== null) {
+    this.addError(new UserException('Restored your backup.', { hardCause: error }));
   }
+  return backup;
 }
 ```
+
+Kiss saves the recovered state with `saveInitialState()` before `store.ready()`
+resolves. If saving fails, the store still uses the recovered state, reports the
+save error and saves the whole state on the next change.
+
+After a successful recovery, Kiss logs the read error but doesn't send it to the
+`errorObserver`. The call to `addError()` above is optional. Use it if you want
+to tell the user about the recovery.
+
+If `recoverState()` returns `null` (the default) or throws, Kiss reports the read
+error and any recovery error. **As a last resort**, Kiss tries to delete the saved
+state and save the initial state. Errors reported at startup go to the `errorObserver`
+with a `null` action and skip `wrapError()`.
+
+You can still use `try/catch` inside `readState()` to handle errors yourself.
+If you return a state, Kiss assumes you've already saved it. If you return `null`,
+Kiss skips recovery and saves the initial state.
+See [State migrations](./state-migrations).
 
 Errors added with `addError()` are treated like the errors above,
 but they don't go through `wrapError()`.
 
+## Write your own persistor
+
+You can write your own persistor for your app and call it, say, `AppPersistor`.
+You can decide to save only what changed,
+store parts of the state separately or use a local database.
+
+You should also decide how to [migrate older data](./state-migrations),
+restore a backup or protect offline changes that haven't reached the server.
+
+Kiss provides a built-in [Serializer](./serializer) that you can use when
+creating your own persistor. It makes it straightforward to save and restore class
+instances.
+
+### Minification
+
+When you build your app for production, your build tools may shorten JavaScript
+class names. This is called **minification**. For example, `TodoItem` might
+become `e` in one version of your app and `a` in the next. Another class
+might now use `e`. If the app saved an object under `e`, the next version
+could restore it as the wrong class or fail to restore it at all.
+
+The provided `Serializer` saves a **stable name** with each object so it can restore
+the correct class. Stable names are optional but strongly recommended. Without one,
+`Serializer` uses the JavaScript class name.
+
+Set it with `typeName`:
+
+```ts
+class TodoItem {
+  static readonly typeName = 'TodoItem';
+
+  constructor(readonly text: string) {}
+}
+```
+
+If your project uses decorators, you can give the class the same name with
+`@stateClass('TodoItem')`. You can then omit the static field.
+
+```ts
+import { stateClass } from 'kiss-for-react';
+
+@stateClass('TodoItem')
+class TodoItem {
+  constructor(readonly text: string) {}
+}
+```
+
+If you specify the name in both `@stateClass` and `typeName`, the names must match.
+There's no need to specify both.
+
+If you rename a class, keep its serialized name.
+For example, if you rename `TodoItem` to `Task`, do it like this:
+
+```ts
+@stateClass('TodoItem') // Old serialized name
+class Task { ... } // New class name
+```
+
+Note each subclass needs its own name.
+
+To catch missing names before you run the app, add
+`'kiss-for-react/missing-type-name': 'warn'` to your ESLint `rules`.
+This rule is off by default. It checks the state classes it can detect
+and reports conflicting names in `typeName` and `@stateClass`.
+
 ## ClassPersistor
 
-Kiss comes out of the box with the `ClassPersistor` that implements the `Persistor`
-interface. It supports serializing ES6 classes out of the box,
-and it will persist the whole state of your application.
+Kiss comes with `ClassPersistor`, a simple implementation of `Persistor`.
+It serializes your entire application state into a single JSON string.
 
-To use it, you must provide these function:
+You can use it in production for apps with simple storage needs.
+It also serves as an example of how to implement your own persistor.
+
+To use `ClassPersistor`, provide the following:
 
 * `loadSerialized`: a function that returns the serialized state.
 * `saveSerialized`: a function that saves the serialized state.
 * `deleteSerialized`: a function that deletes the serialized state.
 * `classesToSerialize`: all the custom classes in your state. Each needs its own
-  [stable name](#class-names-and-minification).
+  [stable name](#minification).
 
 In more detail, here's the `ClassPersistor` constructor signature:
 
@@ -314,7 +434,7 @@ constructor(
     
   // List here all the custom classes that are part of your state, directly 
   // or indirectly. Note: You don't need to list native JavaScript classes. 
-  public classesToSerialize: Array<ClassOrEnum>
+  public readonly classesToSerialize: readonly ClassOrEnum[]
 )
 ```
 
@@ -366,118 +486,137 @@ let persistor = new ClassPersistor<State>(
 </TabItem>
 </Tabs>
 
-As explained, the `ClassPersistor` supports serializing ES6 classes.
-However, you will need to list all class types in the `classesToSerialize` parameter above.
-
 For example, consider the _Todo List_ app shown below,
 which was created in our [tutorial](../category/tutorial).
-It uses classes called `State`, `TodoList`, `TodoItem`, and `Filter` in its state.
-This means that you must list them all in the `classesToSerialize` parameter of
-the `ClassPersistor`:
+Its state contains instances of three custom classes. List all three in
+`classesToSerialize`:
 
 ```tsx
 // classesToSerialize
-[State, TodoList, TodoItem, Filter]
+[State, TodoList, TodoItem]
 ```
 
-To see the persistence in action,
-try adding some items to the todo list below, and then reload the page.
-You should see those items surviving the reload.
+You don't need to list TypeScript enums. The `Serializer` saves each enum member's
+string or numeric value. For example, `Filter.showActive` is saved as `"Showing ACTIVE"`.
+
+Each `ClassPersistor` has its own [serializer](./serializer). Before creating the
+store, include any previously global state classes in `classesToSerialize` or call
+`classPersistor.serializer.registerClasses([TodoItem])`. A missing class can
+trigger the default recovery behavior and delete the saved state.
+
+Try adding some items to the todo list below and reloading the page.
+This example sets `throttle` to `null` so each change is written to `localStorage`
+immediately. With the default two-second throttle, reloading before a pending
+write starts can lose the latest changes. Reloading doesn't call `store.shutdown()`
+automatically. See [Web](#web) for how to handle this.
 
 <KissExample name="todo-persistence" />
 
-### Class names and minification
+When you create a `ClassPersistor`, it throws a `StoreException` if a custom class
+in `classesToSerialize` has a missing or empty serialized name, or if two different
+classes use the same name. It also rejects names starting with `@`, which are
+reserved for built-in types such as `@Map` and `@undefined`.
 
-When you build your app for production, your build tools may shorten JavaScript
-class names. This is called **minification**. For example, `TodoItem` might
-become `e` in one version of your app and `a` in the next. Another class
-might now use `e`. If the app saved an object under `e`, the next version
-could restore it as the wrong class or fail to restore it at all.
-
-`ClassPersistor` saves a **stable name** with each object so it can restore
-the correct class. Each custom class in `classesToSerialize` needs its own
-stable name, even if you disable minification. Set it with `typeName`:
-
-```ts
-class TodoItem {
-  static readonly typeName = 'TodoItem';
-
-  constructor(readonly text: string) {}
-}
-```
-
-If your project uses decorators, you can give the class the same name with
-`@stateClass('TodoItem')`. You can then omit the static field.
-
-```ts
-import { stateClass } from 'kiss-for-react';
-
-@stateClass('TodoItem')
-class TodoItem {
-  constructor(readonly text: string) {}
-}
-```
-
-`@stateClass` without a name only marks the class for the linter. In that case,
-keep the static field. If you specify the name in both places, the names must match.
-
-Keep the saved name when you rename a class. For example, if you rename
-`TodoItem` to `Task`, keep `'TodoItem'` and list `Task` in `classesToSerialize`.
-
-Each subclass needs its own name. When you create a `ClassPersistor`, it throws
-a `StoreException` if a custom class has no name, the name is empty or starts
-with `@`, or two classes use the same name.
-
-To catch missing names before you run the app, add
-`'kiss-for-react/missing-type-name': 'warn'` to your ESLint `rules`.
-This rule is off by default. It checks the state classes it can detect
-and reports conflicting names in `typeName` and `@stateClass`.
-`ClassPersistor` checks for duplicate names when you create it.
-
-See [Serializer](./serializer) to save and restore individual values yourself.
+If deserialization fails, `ClassPersistor` inherits the default recovery behavior.
+To repair the data or restore a backup, extend `ClassPersistor` and override
+[`recoverState(error)`](#recovering-the-saved-state).
 
 ## Events
 
-[Events](../basics/events) (`Evt` and `EvtState`) must not fire when the app restarts: an old
-"scroll to top" from the previous session would fire as soon as the component mounts. So the
-`ClassPersistor` saves events as spent, without their value, and restores them as `Evt.spent()`
-(and `EvtState.spent()`). You don't need to list `Evt` and `EvtState` in `classesToSerialize`.
+[Events](../basics/events) (`Evt` and `EvtState`) must not fire when the app restarts: an
+old "scroll to top" from the previous session would fire as soon as the component mounts.
+The [Serializer](./serializer) saves events as spent, without their value, and restores
+them as `Evt.spent()` and `EvtState.spent()`. Since `ClassPersistor` uses the `Serializer`
+internally, you don't need to list `Evt` and `EvtState` in `classesToSerialize`.
 
-If you write your own persistor, do the same: don't save the events, or restore them as
-`Evt.spent()`. A restored event is a new object that the store never saw, so if it's not spent,
-it fires.
+If you write your own persistor using the `Serializer`, this also happens automatically.
+If you use a different serialization mechanism, omit events when saving or restore them
+as spent. A restored event is a new object the store has never seen, so if it's not
+spent, it fires.
 
 ## App lifecycle
 
-In mobile apps, you have to understand the app lifecycle to use the persistor correctly:
+Register the listener for your platform once, where you create the store.
+Kiss doesn't install these listeners for you.
 
-* Foreground: The app is active and running, and is visible to the user.
-* Background: The app is running but is not visible to the user, usually because the user has
-  switched to another app or returned to the home screen.
-* Inactive: The app is transitioning between states, such as when an incoming call occurs, but the
-  user has not yet decided whether to accept or reject the call.
-* Terminated: The app was killed, and is not running. It can be explicitly terminated by the user
-  or the system.
+### Web
 
-When the app goes into the **background**, call `await store.persistAndPausePersistor()`
-to save pending changes without waiting for the throttle interval. Keep the store
-open and call `store.resumePersistor()` when the app returns to the **foreground**.
-If you only want to pause automatic saves, use `store.pausePersistor()`.
+When the user reloads the page, closes the tab or navigates away, the browser
+can send a [`pagehide` event](https://developer.mozilla.org/en-US/docs/Web/API/Window/pagehide_event).
+Switching tabs doesn't trigger this event, so automatic saves continue as usual.
 
-If the app gets a chance to run code **before termination** and you are done
-with the store, [shut down the store](./store-props#shutting-down-the-store).
+If `event.persisted` is `true`, the browser may keep the entire page in its
+[back/forward cache](https://web.dev/articles/bfcache), including the JavaScript
+state and the store. Save pending changes and keep the store open so the
+user can return with the Back button. Otherwise, the page is being discarded
+and you can shut down the store.
 
 ```ts
+function onPageHide(event: PageTransitionEvent) {
+  if (event.persisted) {
+    void store.persist();
+  } else {
+    void store.shutdown();
+  }
+}
+
+window.addEventListener('pagehide', onPageHide);
+```
+
+If you shut down the store while the page is still open, remove the listener
+with `window.removeEventListener('pagehide', onPageHide)`.
+
+The browser may skip `pagehide`, especially on mobile, and it doesn't wait for
+asynchronous writes to finish. Save important changes as they happen.
+
+### React Native
+
+Use [`AppState`](https://reactnative.dev/docs/appstate) to save pending changes
+when the app enters the **background**, for example when the user goes to the
+home screen. The system may terminate the app without another notification.
+
+If this listener alone controls when automatic saves pause and resume, use
+`persistAndPausePersistor()` to save without waiting for the throttle and
+`resumePersistor()` when the app becomes **active** again. On iOS, `inactive`
+can be temporary, for example during an incoming call. This example ignores it.
+
+```ts
+import { AppState, type AppStateStatus } from 'react-native';
+
+let pausedForBackground = false;
+
+function onAppStateChange(state: AppStateStatus) {
+  if (state === 'background' && !pausedForBackground) {
+    pausedForBackground = true;
+    void store.persistAndPausePersistor();
+  } else if (state === 'active' && pausedForBackground) {
+    pausedForBackground = false;
+    store.resumePersistor();
+  }
+}
+
+const subscription = AppState.addEventListener('change', onAppStateChange);
+if (AppState.currentState === 'background') onAppStateChange('background');
+```
+
+To pause automatic saves without requesting a write, use `store.pausePersistor()`.
+Changes made while persistence is paused stay in memory until persistence
+resumes. If the app needs to keep saving in the background, or other code
+controls when persistence is paused, call `store.persist()` on entering the
+background and omit the pause and resume calls.
+
+If you have a chance to run code **before termination** and are done with
+the store, remove the listener and [shut down the store](./store-props#shutting-down-the-store):
+
+```ts
+subscription.remove();
 await store.shutdown();
 ```
 
-Shutdown waits for any write in progress. If the persistor is ready and active,
-Kiss saves the latest pending changes immediately, ignoring the throttle.
-If you paused persistence, shutdown leaves it paused. This also prevents
-shutdown from saving the previous user's state during a reset or after a failed reset.
-
-Use `await store.shutdown({ persist: false })` to wait for a write in progress
-without starting a new one. Neither form deletes the saved state.
+Shutdown waits for any write in progress. If the persistor is ready and active, it saves
+pending changes without waiting for the throttle. If persistence is paused,
+shutdown leaves it paused. This also prevents saving the previous user's state
+during a reset or after a failed reset.
 
 If the final save fails, Kiss reports the error to the error observer and
 continues closing the store. The shutdown promise still resolves. The app
@@ -485,12 +624,12 @@ needs enough time to finish the save before the process ends.
 
 ## Server-side rendering
 
-The persistor saves the state on the local device, and the server has no access to that. So,
-in a server-rendered app, the persistor goes in the store the components use, in the browser
-only, and it's for **client-only state** (preferences, filters, drafts), not for the data the
-server loads. The server HTML shows the server value, and the persisted value appears after
-hydration. The store that loads the data on the server (created with `server: true`) refuses
-a persistor. See
+The persistor saves the state on the local device, and the server has no access to that.
+So, in a server-rendered app, the persistor goes in the store the components use, in the
+browser only, and it's for **client-only state** (preferences, filters, drafts), not for
+the data the server loads. The server HTML shows the server value, and the persisted value
+appears after hydration. The store that loads the data on the server (created with
+`server: true`) refuses a persistor. See
 [The persistor and server-side rendering](./server-side-rendering#the-persistor-and-server-side-rendering)
 for how the two renders work, and what to do when the server needs per-user information.
 
@@ -515,8 +654,8 @@ const store = createStore<State>({
 });        
 ```
 
-After this, you should **not** keep a reference to the persistor,
-and should not call any of the persistor functions.
+`store.persistor` returns the persistor you supplied, or `undefined` if you omitted it.
+You should **not** call its persistence functions directly.
 
 Since Kiss is managing the persistor, calling the persistor functions directly
 may disrupt the delicate process of keeping track of state changes.
@@ -524,18 +663,20 @@ may disrupt the delicate process of keeping track of state changes.
 However, you can still use the persistor **indirectly** through the store:
 
 * `saveInitialStateInPersistence(initialState)` asks the Persistor to save the
-  given `initialState` to the local device disk.
+  given `initialState` on the local device.
 
-* `readStateFromPersistence` asks the Persistor to read the state from the local device disk.
-  If you use this function, you **must** yourself put this state into the store.
+* `readStateFromPersistence()` asks the Persistor to read the state from the local device.
+  If you use this function, you **must** put this state into the store yourself.
   Kiss will assume that's the case, and will not work properly otherwise.
 
-* `deleteStateFromPersistence()` asks the Persistor to delete the saved state from the local
-  device disk.
+* `deleteStateFromPersistence()` asks the Persistor to delete the saved state from the
+  local device.
 
-* `getLastPersistedStateFromPersistor()` gets the last state that was saved by the Persistor.
+* `getLastPersistedStateFromPersistor()` gets the last state that was saved by the
+  Persistor.
 
-If a save is running, the first three wait for it to finish first. Otherwise, the save could
-finish later and overwrite what they did. State changes made while they run are saved after
+If a save is running, the first three wait for it to finish first. Otherwise, the save
+could
+finish later and overwrite what they did. State changes made while they run are saved
+after
 they finish.
-
